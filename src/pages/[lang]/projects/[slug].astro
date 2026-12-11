@@ -154,7 +154,7 @@ const firstHeading = headings.find((h) => h.depth === 2)?.text;
      viewer ends above the fold and the story peeks out under it. */
   .case-showcase :global(.rv-body), .case-showcase :global(.rv-narrow .rv-body) { height: clamp(280px, calc(100svh - var(--header-h) - 360px), 520px); }
   /* Images and embeds placed in the case study get the full text width. */
-  .case-prose :global(img) { max-width: 100%; height: auto; border-radius: 4px; }
+  .case-prose :global(img) { margin: 28px 0; } /* the frame comes from .prose-site img in global.css */
   .case-prose :global(h2) { margin-top: 56px; }
   .case-prose :global(h2:first-child) { margin-top: 0; }
   .case-prose :global(p) { font-size: 19px; line-height: 1.65; color: var(--fg); }

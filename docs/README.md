@@ -9,9 +9,9 @@ repository; push to `main` and the site rebuilds. The same pages are on the site
 | Guide | For |
 | --- | --- |
 | [Blog](writing/blog.md) | Writing a post: files, frontmatter, headings, images, links, the RSS feed, `/blog/newest` |
-| [Embeds: websites and repositories](writing/embeds.md) | `::site` and `::repo`: a live website or a GitHub repository anywhere in a post or case study |
+| [Embeds: images, websites, repositories and models](writing/embeds.md) | Images, `::site`, `::repo` and `::model`: anywhere in a post or case study |
 | [Projects, education and experience](writing/projects-and-resume.md) | Project pages, the top window (`showcase`), screenshots, and the resume's entries |
-| [3D models](writing/3d-models.md) | A model to spin on a project page, from Fusion to the web |
+| [3D models](writing/3d-models.md) | A model to spin, pinned beside a project or placed anywhere; from Fusion to the web |
 
 ## Home page
 

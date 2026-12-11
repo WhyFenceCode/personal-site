@@ -8,6 +8,7 @@ import { motionOn, setMotion, onMotion } from './motion';
 import { differenceInk } from './gl';
 import './repo'; // GitHub repo viewers in projects and posts
 import './frame'; // browser frames around websites, in projects and posts
+import './model-embed'; // ::model 3D viewers placed in Markdown (three.js loads only where there is one)
 import { isSmallJump } from './jumps';
 import { paintArt } from './art';
 import { initCards } from './cards';

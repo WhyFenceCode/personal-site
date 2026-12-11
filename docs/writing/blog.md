@@ -63,7 +63,9 @@ every heading moves down one level automatically. Each section:
 | `![The hull](./hull.jpg)` | Next to the post (use the folder layout). Resized and converted automatically. |
 | `![Logo](/logo.svg)` | In `public/` |
 
-Always write the alt text (the part in square brackets). Photos show in greyscale, per the brand kit.
+Always write the alt text (the part in square brackets). Images sit in a slight frame (a thin line and a little soft
+tint around them, 10px corners) so they don't feel flat on the page, and photos show in greyscale, per the brand kit.
+Put an image anywhere: between paragraphs, before or after an embed. More in [embeds.md](embeds.md#an-image).
 
 Images from other websites (`https://…`) aren't allowed: the build stops and says which one. Loading them would
 send visitors' details to that website, which the privacy policy promises never happens. Download the image and put
@@ -78,14 +80,16 @@ it next to the post instead.
 | `[see above](#the-hull)` | A section of this post |
 | `[projects](/en/projects/)` | Any page on the site |
 
-### Websites and repositories
+### Websites, repositories and 3D models
 
-Place a live website or a GitHub repository anywhere in the post, each on its own line:
+Place a live website, a GitHub repository or a 3D model anywhere in the post, each on its own line:
 
 ```markdown
 ::site[A caption]{url="https://shaders.properties"}
 
 ::repo{name="WhyFenceCode/personal-site"}
+
+::model[The Mark 1 foil]{src="/models/foil-builder.glb"}
 ```
 
 Outside websites only load after the reader presses Continue. See [embeds.md](embeds.md) for everything they can do.

@@ -116,7 +116,8 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
   .post-prose :global(ul > li) { position: relative; }
   .post-prose :global(ul > li::before) { content: ""; position: absolute; left: -1.1em; top: .68em; width: 6px; height: 6px; background: currentColor; }
   .post-prose :global(hr) { border: 0; border-top: 1.5px solid var(--fg); margin: 48px 0; }
-  .post-prose :global(img) { display: block; max-width: 100%; height: auto; margin: 32px 0 8px; border-radius: 4px; background: #D6D6D6; filter: grayscale(1); }
+  /* The frame (line, tint, corners) comes from .prose-site img in global.css; here just the spacing and the greyscale. */
+  .post-prose :global(img) { margin: 32px 0 8px; filter: grayscale(1); }
   .post-prose :global(p:has(> img:only-child)) { margin: 0; }
   .post-prose :global(img[title]), .post-prose :global(figcaption) { font-size: 14px; color: var(--muted); }
   .post-prose :global(:not(pre) > code) { background: color-mix(in srgb, var(--fg) 8%, transparent); padding: .12em .4em; border-radius: 4px; }

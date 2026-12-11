@@ -69,10 +69,10 @@ const sections = [
 const radii = [
   { r: '0', css: '0', where: 'Rules, meters, square markers (■), the eyebrow square, wireframe handles.', rule: 'Anything that marks or measures.' },
   { r: '1–3px', css: '3px', where: 'kbd keys, scrollbar thumb, text selection boxes, GitHub cells, wire size tags.', rule: 'Tiny chips; just enough to soften a pixel edge.' },
-  { r: '4px', css: '4px', where: 'Photos and thumbnails, the portrait, dashed notes in prose, the link peek.', rule: 'Images and content blocks. Reads as square from a distance.' },
+  { r: '4px', css: '4px', where: 'Thumbnails, covers, the portrait, dashed notes in prose, the link peek.', rule: 'Images and content blocks. Reads as square from a distance.' },
   { r: '6px', css: '6px', where: 'Info cards for books and map pins.', rule: 'Small popovers.' },
   { r: '8px', css: '8px', where: 'Activity tiles on the home page.', rule: 'Grid cards.' },
-  { r: '10px', css: '10px', where: 'Browser frames, code viewers, the globe card, 3D model stages.', rule: 'Framed media and larger floating cards.' },
+  { r: '10px', css: '10px', where: 'Browser frames, code viewers, 3D model frames, the frame around images in posts, the globe card.', rule: 'Framed media and larger floating cards.' },
   { r: '14–16px', css: '16px', where: 'The Continue card in a browser frame, the loader pill.', rule: 'Only for big surfaces that hold other rounded things.' },
   { r: '999px', css: '999px', where: 'Every button, nav link, language switch, place chip, hint, banner pill.', rule: 'Anything you press. Always a full pill.' },
   { r: '50%', css: '50%', where: 'Arrow discs, the cursor dot, the progress ring, live and map dots.', rule: 'Square elements that should be circles.' },
@@ -743,7 +743,7 @@ const motion = [
       <DoDont
         do={[
           'Hold space with a #D6D6D6 well while images load.',
-          'Round images 4px.',
+          'Frame images placed in Markdown: a 1px line, 6px of soft tint, 10px corners (3px on the picture). Thumbnails round 4px.',
           'Put screenshots in a browser frame.',
         ]}
         dont={[

@@ -7,6 +7,8 @@
  *   ::site{url="…" live="false"}                               never load the real site, just the screenshot
  *   ::repo{name="owner/name"}                                  a GitHub repository: files, README, code
  *   ::repo[owner/name]                                         the same, shorter
+ *   ::model{src="/models/foil.glb"}                            a 3D model to drag and spin (file in public/models/)
+ *   ::model[Caption]{src="…" turn="54" tilt="26"}              with a caption, starting from a chosen angle
  *
  * The site frame works like the one on project pages: an outside website only loads after the visitor presses
  * Continue on a card that explains what that means. Without image="…" it uses the screenshot from `pnpm shots`
@@ -21,6 +23,15 @@ import { frameHtml, canFrame } from './frame.mjs';
 import { viewerHtml } from './repos.mjs';
 
 const site = (() => { try { return parse(readFileSync(join(process.cwd(), 'src', 'config', 'site.yaml'), 'utf8')); } catch { return {}; } })();
+/** One interface string from src/i18n/<lang>.yaml (a dotted key), falling back to the default language. */
+const i18nCache = new Map();
+function ui(lang, key) {
+  const read = (l) => {
+    if (!i18nCache.has(l)) { try { i18nCache.set(l, parse(readFileSync(join(process.cwd(), 'src', 'i18n', `${l}.yaml`), 'utf8'))); } catch { i18nCache.set(l, {}); } }
+    return key.split('.').reduce((o, k) => o?.[k], i18nCache.get(l));
+  };
+  return read(lang) ?? read(site.languages?.[0] ?? 'en') ?? '';
+}
 const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const textOf = (n) => (n.value ?? '') + (n.children ?? []).map(textOf).join('');
 
@@ -74,6 +85,8 @@ export function remarkEmbeds() {
         } else if (node.type === 'leafDirective' && node.name === 'repo') {
           const spec = node.attributes?.name || node.attributes?.repo || node.children?.map(textOf).join('').trim();
           jobs.push(viewerHtml(spec).then((html) => { parent.children[at] = { type: 'html', value: html }; }));
+        } else if (node.type === 'leafDirective' && node.name === 'model') {
+          parent.children[at] = { type: 'html', value: modelHtml(node, lang) };
         } else if (node.type === 'leafDirective' && node.name === 'site') {
           jobs.push(siteNodes(node, path, lang).then((nodes) => { parent.children[at] = { type: 'embedGroup', children: nodes }; }));
         } else if (node.type === 'textDirective' || node.type === 'leafDirective' || node.type === 'containerDirective') {
@@ -118,4 +131,19 @@ async function siteNodes(node, mdPath, lang) {
     { type: 'image', url: src, alt: a.alt ?? `Screenshot of ${host}`, title: null },
     { type: 'html', value: after + close },
   ];
+}
+
+/** A ::model directive → a framed stage that scripts/model-embed.ts fills with the viewer once it's near the screen. */
+function modelHtml(node, lang) {
+  const a = node.attributes ?? {};
+  const caption = node.children?.map(textOf).join('').trim();
+  const src = a.src ?? '';
+  if (!/^\/[^\s]+\.(glb|gltf)$/i.test(src)) return `<p>::model needs src="/models/name.glb" (got "${esc(src)}")</p>`;
+  if (!existsSync(join(process.cwd(), 'public', src))) console.warn(`[model] ${src} isn't in public/${src.slice(1)}; the viewer will say it couldn't load it`);
+  const num = (v, d) => (Number.isFinite(Number(v)) ? Number(v) : d);
+  const hint = ui(lang, 'projects.modelHint') || 'Drag to spin';
+  return `<figure class="mv" data-model-embed data-src="${esc(src)}" data-turn="${num(a.turn, 54)}" data-tilt="${num(a.tilt, 26)}" aria-label="3D model${caption ? `: ${esc(caption)}` : ''}">
+  <div class="mv-stage" data-model-stage></div>
+  <figcaption class="mv-cap">${caption ? `<span class="mv-title">${esc(caption)}</span>` : ''}<span class="mono muted" data-model-note data-hint="${esc(hint)}">Loading model…</span></figcaption>
+</figure>`;
 }

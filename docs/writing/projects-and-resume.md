@@ -76,8 +76,18 @@ The file name becomes the URL: `orbit.md` → `/en/projects/orbit/`.
 ### What goes where
 - **The wide window under the title** is set by `showcase`: the live site or its screenshot (`site`), the GitHub
   repository viewer (`repo`, with `repo:` set), or nothing (`none`).
-- **Everything else is placed in the case study**, wherever you want it: images (`![alt](./photo.jpg)`, next to the
-  file), websites (`::site{…}`) and repositories (`::repo{…}`). See [embeds.md](embeds.md).
+- **A 3D model pinned beside the story** is set by `model:` ([3d-models.md](3d-models.md)).
+- **Everything else is placed in the case study**, wherever you want it, in any order: images, websites
+  (`::site{…}`), repositories (`::repo{…}`) and more 3D models (`::model{…}`). See [embeds.md](embeds.md).
+
+Images go next to the project file, or in a folder beside it, and are written with a relative path:
+
+```text
+src/content/projects/en/foil-mk1.md
+src/content/projects/en/images/PrePoMaxTest.png   →   ![PrePoMax results](./images/PrePoMaxTest.png)
+```
+
+Each one sits in a slight frame (a thin line, a little soft tint, 10px corners) so it doesn't feel flat.
 
 ### Live sites: screenshots and the interactive preview
 - Run `pnpm shots` after adding a project with `live:`. It opens the site in a headless browser and saves three

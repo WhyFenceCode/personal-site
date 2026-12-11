@@ -50,9 +50,9 @@ Put the image next to the post and link it with a relative path. It's resized an
 
 Images in `public/` work too, with a path from the site root: `![Logo](/favicon.svg)`. Images from other websites (`https://…`) stop the build, because loading them would tell that website who is reading: download them instead. Photos are shown in greyscale, as the brand kit asks.
 
-# Embeds: websites and repositories
+# Embeds: websites, repositories and models
 
-Two kinds of object can go anywhere in a post, between paragraphs and images, as many as you like. Each is one line on its own.
+Three kinds of object can go anywhere in a post, between paragraphs and images, as many as you like. Each is one line on its own.
 
 A website in a browser frame. Outside websites only load after the reader presses Continue, so nothing loads from them until they choose to:
 
@@ -72,7 +72,15 @@ A GitHub repository, with its files and README, like opening it on GitHub:
 
 ::repo{name="WhyFenceCode/extracurricular-api"}
 
-Images keep working anywhere around them:
+A 3D model to drag and spin (the file in `public/models/`), with an optional caption and starting angle:
+
+```markdown
+::model[The Mark 1 foil]{src="/models/foil-builder.glb" turn="54" tilt="26"}
+```
+
+::model[The Mark 1 foil]{src="/models/foil-builder.glb" turn="54" tilt="26"}
+
+Images keep working anywhere around them, each in a slight frame:
 
 ![This site on a tablet](./phone.jpg)
 
