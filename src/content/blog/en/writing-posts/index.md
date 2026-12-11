@@ -80,7 +80,7 @@ A 3D model to drag and spin (the file in `public/models/`), with an optional cap
 
 ::model[The Mark 1 foil]{src="/models/foil-builder.glb" turn="54" tilt="26"}
 
-Images keep working anywhere around them, each in a slight frame:
+Images keep working anywhere around them, in the same frame as the embeds:
 
 ![This site on a tablet](./phone.jpg)
 

@@ -213,13 +213,12 @@
   .prose-site table { width: 100%; border-collapse: collapse; font-size: 15px; display: block; overflow-x: auto; }
   .prose-site th, .prose-site td { text-align: left; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); }
   .prose-site a { text-underline-offset: 3px; }
-  /* Images placed in Markdown (posts, case studies, docs) sit in a slight frame, so they read as objects on the page
-     rather than flat patches: a thin line, a few pixels of soft tint around the picture, 10px corners outside and
-     (10 − 1 − 6 =) 3px on the picture itself, the brand kit's nesting rule. Images inside embeds keep their own look. */
+  /* Images placed in Markdown (posts, case studies, docs) sit in the same frame as the site and model embeds: a 1px
+     line and 10px corners, the picture filling it edge to edge (its corners cut to the curve). Images inside embeds keep
+     their own look. */
   .prose-site img:not(.bf img):not(.rv img):not(.mv img) {
     display: block; max-width: 100%; height: auto; box-sizing: border-box;
-    padding: 6px; border: 1px solid var(--line); border-radius: 10px;
-    background: color-mix(in srgb, var(--fg) 5%, transparent);
+    border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
   }
 
   /* Info card for books and map pins (scripts/cards.ts). */

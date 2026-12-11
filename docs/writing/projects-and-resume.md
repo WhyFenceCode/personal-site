@@ -87,7 +87,7 @@ src/content/projects/en/foil-mk1.md
 src/content/projects/en/images/PrePoMaxTest.png   →   ![PrePoMax results](./images/PrePoMaxTest.png)
 ```
 
-Each one sits in a slight frame (a thin line, a little soft tint, 10px corners) so it doesn't feel flat.
+Each one sits in the same frame as the website and model embeds: a thin line and 10px corners.
 
 ### Live sites: screenshots and the interactive preview
 - Run `pnpm shots` after adding a project with `live:`. It opens the site in a headless browser and saves three

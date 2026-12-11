@@ -45,9 +45,9 @@ Images are resized and converted to a modern format when the site builds, and lo
 and says so, because loading them would tell that website who's reading. Download the image and put it next to the
 file instead.
 
-**How it looks.** Every image sits in a slight frame so it reads as an object on the page rather than a flat patch:
-a thin line, a few pixels of soft tint around the picture, and 10px corners (3px on the picture inside, the brand
-kit's nesting rule). In blog posts, photos are also shown in greyscale, as the brand kit asks. Images inside a
+**How it looks.** Every image sits in the same frame as the website and model embeds, so they all read as one set of
+objects: a thin line and 10px corners, with the picture filling the frame edge to edge (its corners are cut to the
+curve, so keep anything important away from them). In blog posts, photos are also shown in greyscale, as the brand kit asks. Images inside a
 website frame or a code viewer keep their own look.
 
 ## A website: `::site`
