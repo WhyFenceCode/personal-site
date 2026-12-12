@@ -83,13 +83,20 @@ Grids lay images out in rows that are each exactly the full width. More in [embe
 
 ### Code
 
-Fenced code blocks become framed snippets with a Copy button. Name the file and add a caption on the opening fence:
+Code goes in a framed snippet with a Copy button. Wrap a code block in `:::snippet` to give it a name and a caption,
+or show part of a real file next to the post:
 
 ````markdown
-```python title="layup/plies.py" caption="Each ply's angle"
+:::snippet[Each ply's angle]{title="layup/plies.py"}
+```python
 PLIES = [0, 45, -45, 90]
 ```
+:::
+
+::snippet[How the thickness is worked out]{src="./plies.py" lines="7-9"}
 ````
+
+More in [embeds.md](embeds.md#a-code-snippet-snippet).
 
 Images from other websites (`https://…`) aren't allowed: the build stops and says which one. Loading them would
 send visitors' details to that website, which the privacy policy promises never happens. Download the image and put

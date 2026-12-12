@@ -5,7 +5,7 @@ in a grid), code snippets, a website in a browser frame, a GitHub repository you
 spin. Each sits exactly where you write it, between paragraphs and the others, as many as you like, and they all share
 one frame: a thin line and 10px corners.
 
-**Captions are always optional.** Leave out the `[…]` (or `caption="…"` on code) and there's simply no caption
+**Captions are always optional.** Leave out the `[…]` and there's simply no caption
 bar; the larger view then shows the image on its own.
 
 They're written as directives (the same idea as Starlight's), so the files stay plain `.md`:
@@ -32,7 +32,7 @@ Some text about the project.
 | --- | --- | --- |
 | An image | `![alt](./file.png)` or `::image[Caption]{src="…" alt="…"}` | [An image](#an-image) |
 | Several images | `:::grid` … `:::` | [A grid of images](#a-grid-of-images-grid) |
-| Code | a fenced code block | [A code snippet](#a-code-snippet) |
+| Code | `::snippet` (or a plain fenced block) | [A code snippet](#a-code-snippet-snippet) |
 | A website | `::site{url="…"}` | [A website](#a-website-site) |
 | A repository | `::repo{name="owner/name"}` | [A repository](#a-repository-repo) |
 | A 3D model | `::model{src="/models/….glb"}` | [A 3D model](#a-3d-model-model) |
@@ -106,25 +106,37 @@ the most, so mix shapes or order them so rows share out evenly). Wide images get
 Clicking an image opens the larger view, and the arrows step through that grid. Image sizes are read when the site
 builds, so the grid is laid out before anything loads and doesn't jump. On phones the rows are shorter.
 
-## A code snippet
+## A code snippet: `::snippet`
 
-Every fenced code block becomes a framed snippet: a bar on top with the filename (or the language) and a **Copy**
-button, the highlighted code, and an optional caption bar under it.
+Code sits in the same frame as everything else: a bar on top with its name (or language) and a **Copy** button, the
+highlighted code, and a caption bar under it when there's a caption. Two ways to write one.
+
+Around a code block, with `:::snippet` and a closing `:::` (like a grid):
 
 ````markdown
-```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+:::snippet[Each ply's angle, in degrees]{title="layup/plies.py"}
+```python
 PLIES = [0, 45, -45, 90]
 ```
+:::
 ````
+
+Or straight from a file next to the Markdown, so the snippet always matches the real code:
+
+```markdown
+::snippet[How the thickness is worked out]{src="./plies.py" lines="7-9"}
+```
 
 | Part | What it does |
 | --- | --- |
-| ` ```python ` | The language, for the highlighting; shown in the bar when there's no title. |
-| `title="…"` | A filename (or any name) for the bar. Optional. |
-| `caption="…"` | A caption under the code. Optional. |
+| `[…]` | A caption under the code. Optional. |
+| `title="…"` | The name in the bar, like a filename. Optional; for `src` it's the file's name. |
+| `src="./file"` | Read the code from this file (next to the Markdown, or `/path` from the repository root). |
+| `lines="7-9"` | Only these lines of the file (`lines="12"` for one). Optional. |
+| `lang="python"` | The language for highlighting, if the file's extension doesn't say. Optional. |
 
-Copy puts the code on the clipboard exactly as written. To show a fence itself (like the example above), wrap it in a
-fence with more backticks.
+A plain fenced code block (` ```python ` … ` ``` `) gets the same frame, with the language in the bar and Copy.
+Copy puts the code on the clipboard exactly as written.
 
 ## A website: `::site`
 
@@ -234,7 +246,7 @@ Everything else goes in the case study: images, `::site`, `::repo` and `::model`
 
 ## A directive by accident?
 
-Only `::image`, `:::grid`, `::site`, `::repo` and `::model` mean anything. Anything else that looks like a directive (`TODO:fix` in a sentence, or a
+Only `::image`, `:::grid`, `::snippet`, `::site`, `::repo` and `::model` mean anything. Anything else that looks like a directive (`TODO:fix` in a sentence, or a
 line starting `::`) is left exactly as you wrote it.
 
 ## Changing them
@@ -246,6 +258,7 @@ line starting `::`) is left exactly as you wrote it.
   in `src/styles/frame.css` · "Drag to spin": `src/i18n/<lang>.yaml` → `projects.modelHint`
 - Images and grids: `src/lib/images.mjs` (the default row height is there) · their look in `src/styles/frame.css` ·
   the plain image frame: `.prose-site img` in `src/styles/global.css` · the larger view: `src/scripts/lightbox.ts`
-- Code snippets: `codeNodes` in `src/lib/embeds.mjs` · `.cb` in `src/styles/frame.css` · Copy: `src/scripts/code.ts`
-- Editing any of these Markdown plugins re-renders every page automatically (`pluginsVersion` in `astro.config.mjs`)
+- Code snippets: `snippetNodes` and `codeNodes` in `src/lib/embeds.mjs` · `.cb` in `src/styles/frame.css` · Copy: `src/scripts/code.ts`
+- Editing any of these Markdown plugins re-renders every page on the next build (`pluginsVersion` in
+  `astro.config.mjs`). A running `pnpm dev` loads them once, so restart it after editing them.
 - Reading the directives: `src/lib/embeds.mjs`

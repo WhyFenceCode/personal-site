@@ -11,8 +11,9 @@
  *   ::model[Caption]{src="…" turn="54" tilt="26"}              with a caption, starting from a chosen angle
  *   ::image[Caption]{src="./a.png" alt="…"}                    an image with a caption (lib/images.mjs)
  *   :::grid[Caption] … :::                                      a grid of images in justified rows (lib/images.mjs)
- *   ```ts title="src/x.ts" caption="…"                          every code block: framed, with a bar (filename or
- *                                                               language) and a Copy button (codeNodes below)
+ *   :::snippet[Caption]{title="src/x.ts"} ```…``` :::           a code block with a name and caption (snippetNodes)
+ *   ::snippet[Caption]{src="./x.py" lines="10-24"}             code read from a file next to the Markdown
+ *   (every plain fenced code block is framed too: a bar with its language and a Copy button)
  *
  * The site frame works like the one on project pages: an outside website only loads after the visitor presses
  * Continue on a card that explains what that means. Without image="…" it uses the screenshot from `pnpm shots`
@@ -98,6 +99,8 @@ export function remarkEmbeds() {
           parent.children[at] = { type: 'html', value: modelHtml(node, lang) };
         } else if (node.type === 'leafDirective' && node.name === 'site') {
           jobs.push(siteNodes(node, path, lang).then((nodes) => { parent.children[at] = { type: 'embedGroup', children: nodes }; }));
+        } else if ((node.type === 'containerDirective' || node.type === 'leafDirective') && node.name === 'snippet') {
+          parent.children[at] = { type: 'embedGroup', children: snippetNodes(node, path) };
         } else if (node.type === 'code' && !node.data?.framed) {
           parent.children[at] = { type: 'embedGroup', children: codeNodes(node) };
         } else if (node.type === 'textDirective' || node.type === 'leafDirective' || node.type === 'containerDirective') {
@@ -163,13 +166,13 @@ function modelHtml(node, lang) {
 const LANGS = { ts: 'TypeScript', tsx: 'TSX', js: 'JavaScript', mjs: 'JavaScript', jsx: 'JSX', py: 'Python', python: 'Python', sh: 'Shell', bash: 'Shell', zsh: 'Shell',
   powershell: 'PowerShell', ps1: 'PowerShell', json: 'JSON', yaml: 'YAML', yml: 'YAML', toml: 'TOML', html: 'HTML', css: 'CSS', md: 'Markdown', markdown: 'Markdown',
   astro: 'Astro', c: 'C', cpp: 'C++', cs: 'C#', java: 'Java', rust: 'Rust', rs: 'Rust', go: 'Go', glsl: 'GLSL', sql: 'SQL', text: 'Text', txt: 'Text', diff: 'Diff', xml: 'XML' };
-/** `title="…"` and `caption="…"` from a code fence's meta (after the language). */
-const metaOf = (meta, key) => meta?.match(new RegExp(`${key}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find((v) => v !== undefined) ?? '';
+const EXT_LANG = { py: 'python', ts: 'ts', tsx: 'tsx', js: 'js', mjs: 'js', cjs: 'js', jsx: 'jsx', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'toml',
+  md: 'md', astro: 'astro', html: 'html', css: 'css', sh: 'bash', ps1: 'powershell', c: 'c', h: 'c', cpp: 'cpp', cs: 'csharp', java: 'java',
+  rs: 'rust', go: 'go', glsl: 'glsl', frag: 'glsl', vert: 'glsl', sql: 'sql', txt: 'text' };
 
-/** A fenced code block → a framed snippet: a bar with its filename (or language) and a Copy button, the highlighted code
- *  (Astro's own highlighting still runs on the code node), and an optional caption bar under it. */
-function codeNodes(node) {
-  const title = metaOf(node.meta, 'title'), caption = metaOf(node.meta, 'caption');
+/** A code block → a framed snippet: a bar with its name (or language) and a Copy button, the highlighted code (Astro's
+ *  own highlighting still runs on the code node), and a caption bar under it when there's a caption. */
+function codeNodes(node, { title = '', caption = '' } = {}) {
   const name = title || LANGS[(node.lang ?? '').toLowerCase()] || (node.lang ? node.lang.toUpperCase() : 'Code');
   node.data = { ...(node.data ?? {}), framed: true };
   return [
@@ -177,4 +180,29 @@ function codeNodes(node) {
     node,
     { type: 'html', value: `${caption ? `<figcaption class="cb-cap">${esc(caption)}</figcaption>` : ''}</figure>` },
   ];
+}
+
+/** ::snippet / :::snippet → a named, captioned code block.
+ *    :::snippet[Caption]{title="name"} with a fenced code block inside, closed by :::
+ *    ::snippet[Caption]{src="./file.py" title="…" lines="10-24" lang="python"} reads the code from a file next to the
+ *    Markdown (title defaults to the file's name, the language to its extension). */
+function snippetNodes(node, mdPath) {
+  const a = node.attributes ?? {};
+  const kids = node.children ?? [];
+  const labelNode = node.type === 'containerDirective' ? kids.find((c) => c.data?.directiveLabel) : null;
+  const caption = (labelNode ? textOf(labelNode) : node.type === 'leafDirective' ? kids.map(textOf).join('') : '').trim();
+  let code;
+  if (a.src) {
+    const file = a.src.startsWith('/') ? join(process.cwd(), a.src.slice(1)) : join(dirname(mdPath), a.src);
+    let text;
+    try { text = readFileSync(file, 'utf8'); } catch { return [{ type: 'paragraph', children: [{ type: 'text', value: `::snippet couldn't find ${a.src} (it's read relative to this Markdown file)` }] }]; }
+    const m = String(a.lines ?? '').match(/^(\d+)(?:-(\d+))?$/);
+    if (m) { const all = text.split(/\r?\n/); text = all.slice(Number(m[1]) - 1, m[2] ? Number(m[2]) : Number(m[1])).join('\n'); }
+    const ext = a.src.match(/\.([^./]+)$/)?.[1]?.toLowerCase() ?? '';
+    code = { type: 'code', lang: a.lang || EXT_LANG[ext] || ext || null, meta: null, value: text.replace(/\s+$/, '') };
+    return codeNodes(code, { title: a.title ?? a.src.split('/').pop(), caption });
+  }
+  code = kids.find((c) => c.type === 'code');
+  if (!code) return [{ type: 'paragraph', children: [{ type: 'text', value: ':::snippet needs a code block inside it (or ::snippet{src="./file"})' }] }];
+  return codeNodes(code, { title: a.title ?? '', caption });
 }

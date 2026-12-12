@@ -112,17 +112,29 @@ A grid: justified rows, every row exactly the full width. Click one to step thro
 ::image[This site on a tablet]{src="./phone.jpg" alt="This site on a tablet"}
 :::
 
-A code snippet with a filename and a caption, and a Copy button:
+A code snippet with a name, a caption and a Copy button, around a code block:
 
 ````markdown
-```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+:::snippet[Each ply's angle, in degrees]{title="layup/plies.py"}
+```python
 PLIES = [0, 45, -45, 90]
 ```
+:::
 ````
 
-```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+:::snippet[Each ply's angle, in degrees]{title="layup/plies.py"}
+```python
 PLIES = [0, 45, -45, 90]
 ```
+:::
+
+Or straight from a file next to the post, here only lines 7 to 9:
+
+```markdown
+::snippet[How the thickness is worked out]{src="./plies.py" lines="7-9"}
+```
+
+::snippet[How the thickness is worked out]{src="./plies.py" lines="7-9"}
 
 # Links
 
