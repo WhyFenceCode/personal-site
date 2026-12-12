@@ -1,8 +1,8 @@
 /**
  * GitHub activity, fetched once at build time (no tokens or requests in the visitor's browser).
  * Public data only, no token: the contribution calendar comes from the public
- * github-contributions-api.jogruber.de mirror of your profile graph, repos and pushes from the
- * public REST API. Without a username (or offline), deterministic sample data is shown.
+ * github-contributions-api.jogruber.de mirror of your profile graph (which counts private commits, anonymously, when
+ * "Include private contributions on my profile" is ticked on GitHub), repos and pushes from the public REST API. Without a username (or offline), deterministic sample data is shown.
  * Rebuild the site on a schedule (e.g. a daily GitHub Action) to keep it fresh.
  */
 export type Day = { date: string; count: number; level: number };
@@ -70,7 +70,7 @@ const SAMPLE_PUSHES: Push[] = [
   { repo: 'personal-site', message: 'Activity blocks read from YAML', date: new Date(Date.now() - 3 * 864e5).toISOString(), url: '#' },
 ];
 
-/** Public contributions only: no token, so private work is never counted or exposed. */
+/** The profile graph's daily counts: public work, plus anonymous private counts if the GitHub setting allows them. */
 async function calendar(username: string): Promise<{ date: string; count: number }[] | null> {
   try {
     const j = await getJSON(`https://github-contributions-api.jogruber.de/v4/${encodeURIComponent(username)}?y=last`);

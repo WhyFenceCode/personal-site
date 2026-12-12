@@ -18,10 +18,13 @@ latest pushes. Public data only: no token, nothing private.
 
 All fetched once per build, from the build server. Visitors' browsers never contact GitHub.
 
-## Keeping it strictly public
-Your profile graph can include anonymous counts from private repos if
-**GitHub → Settings → Public profile → Contributions & activity → Include private contributions** is ticked.
-Untick it if you want the calendar to show public work only. Private repo names are never shown either way.
+## Private work in the chart
+The calendar and streaks can count your private commits too, as anonymous squares: tick
+**GitHub → Settings → Public profile → Contributions & activity → Include private contributions on my profile**.
+The calendar reads your public profile graph, so the next build picks it up; no token needed. GitHub only shares the
+counts: no repo names, no commit messages. Untick it to show public work only.
+
+Recent pushes and Active repositories always show public repositories only, whatever that setting is.
 
 ## Options (`src/config/home.yaml`)
 ```yaml
