@@ -5,7 +5,6 @@ summary: About this blog, and what I plan to write here.
 cover: ./cover.jpg
 coverAlt: The home page of this site, with my name set in a large serif.
 tags: [Meta]
-draft: true
 ---
 
 ## Why a blog
