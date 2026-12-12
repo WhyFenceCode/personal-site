@@ -1,35 +1,63 @@
-# Embeds: images, websites, repositories and models
+# Embeds: images, grids, code, websites, repositories and models
 
-Four kinds of object you can place anywhere in Markdown, in blog posts and in project case studies: an image, a
-website in a browser frame, a GitHub repository you can browse, and a 3D model you can spin. Each one is a single
-line on its own and sits exactly where you write it, between paragraphs and the others. Use as many as you like.
+Objects you can place anywhere in Markdown, in blog posts, project case studies and the docs: images (on their own or
+in a grid), code snippets, a website in a browser frame, a GitHub repository you can browse, and a 3D model you can
+spin. Each sits exactly where you write it, between paragraphs and the others, as many as you like, and they all share
+one frame: a thin line and 10px corners.
+
+**Captions are always optional.** Leave out the `[…]` (or `caption="…"` on code) and there's simply no caption
+bar; the larger view then shows the image on its own.
 
 They're written as directives (the same idea as Starlight's), so the files stay plain `.md`:
 
 ```markdown
 Some text about the project.
 
+::image[Displacement under race load]{src="./images/fea.png" alt="The foil coloured by displacement"}
+
+:::grid[The three test layups]
+::image[Layup A]{src="./images/a.jpg" alt="…"}
+::image[Layup B]{src="./images/b.jpg" alt="…"}
+::image[Layup C]{src="./images/c.jpg" alt="…"}
+:::
+
 ::site[The docs site, live]{url="https://shaders.properties"}
-
-More text, then an image, then the code, then the part itself:
-
-![The first prototype](./prototype.jpg)
 
 ::repo{name="WhyFenceCode/extracurricular-api"}
 
 ::model[The Mark 1 foil]{src="/models/foil-builder.glb"}
 ```
 
+| Object | Write | Section |
+| --- | --- | --- |
+| An image | `![alt](./file.png)` or `::image[Caption]{src="…" alt="…"}` | [An image](#an-image) |
+| Several images | `:::grid` … `:::` | [A grid of images](#a-grid-of-images-grid) |
+| Code | a fenced code block | [A code snippet](#a-code-snippet) |
+| A website | `::site{url="…"}` | [A website](#a-website-site) |
+| A repository | `::repo{name="owner/name"}` | [A repository](#a-repository-repo) |
+| A 3D model | `::model{src="/models/….glb"}` | [A 3D model](#a-3d-model-model) |
+
 ## An image
+
+Two ways. A plain Markdown image:
 
 ```markdown
 ![FEA results: displacement along the foil](./images/fea-results.png)
 ```
 
+Or `::image`, which adds a caption bar under it (in the same style as the model viewer's):
+
+```markdown
+::image[Displacement under race load, ×2.5 so it shows]{src="./images/fea-results.png" alt="The foil coloured by displacement, red at the tips"}
+::image[A smaller one]{src="./images/detail.jpg" alt="…" size="small"}
+```
+
 | Part | What it does |
 | --- | --- |
-| `![…]` | The alt text: what the image shows, for screen readers and if it can't load. Always write it. |
-| `(./file.png)` | The image, next to the Markdown file or in a folder beside it (`./images/…`). |
+| `[…]` | The caption, shown under the image and in the larger view. Optional. |
+| `src="…"` | The image, next to the Markdown file or in a folder beside it (`./images/…`), or `/file.png` from `public/`. |
+| `alt="…"` | What the image shows, for screen readers and if it can't load. Always write it (it falls back to the caption). |
+| `size="small"` | Half the width, centred. Without it, the image is the full width of the text. |
 
 **Where to put the file.** Next to the post or project file, or in a folder beside it:
 
@@ -40,15 +68,63 @@ src/content/blog/en/my-post/index.md
 src/content/blog/en/my-post/hull.jpg               →  ![The hull](./hull.jpg)
 ```
 
-Images are resized and converted to a modern format when the site builds, and load as they scroll into view.
-`/file.png` from `public/` works too. Images from other websites (`https://…`) don't: in a blog post the build stops
-and says so, because loading them would tell that website who's reading. Download the image and put it next to the
-file instead.
+Images are resized and converted to a modern format when the site builds, and load as they scroll into view. Images
+from other websites (`https://…`) don't work: the build stops and says so, because loading them would tell that
+website who's reading. Download the image and put it next to the file instead.
 
-**How it looks.** Every image sits in the same frame as the website and model embeds, so they all read as one set of
-objects: a thin line and 10px corners, with the picture filling the frame edge to edge (its corners are cut to the
-curve, so keep anything important away from them). In blog posts, photos are also shown in greyscale, as the brand kit asks. Images inside a
-website frame or a code viewer keep their own look.
+**How it looks.** The same frame as the other embeds: a thin line and 10px corners, the picture filling it edge to edge
+(its corners cut to the curve, so keep anything important away from them). In blog posts, photos are shown in
+greyscale, as the brand kit asks.
+
+**Click to see it larger.** Every image in a post, case study or doc opens in a larger view when clicked (or focused
+and Enter pressed): a dark screen with the picture as big as it fits and its caption underneath. The arrows, or ← and
+→, move to the page's other images (or, in a grid, that grid's), and Esc, Close or a click outside the picture closes it.
+Images inside a website frame, code viewer or 3D model don't open; they have their own behaviour.
+
+## A grid of images: `:::grid`
+
+```markdown
+:::grid[The three test layups, after curing]
+::image[Layup A: flax]{src="./images/a.jpg" alt="A flax layup on the bench"}
+::image[Layup B: carbon]{src="./images/b.jpg" alt="…"}
+![Layup C](./images/c.jpg)
+::image[The vacuum rig]{src="./images/rig.jpg" alt="…"}
+:::
+```
+
+Justified rows: the images sit side by side in rows, each row **exactly the full width**, the last one too. Every image
+keeps close to its own shape and is cropped a little where its row needs it (a lone portrait image in a row is cropped
+the most, so mix shapes or order them so rows share out evenly). Wide images get more room than tall ones.
+
+| Part | What it does |
+| --- | --- |
+| `:::grid` … `:::` | Opens and closes the grid. Every image between them, `::image` or plain `![…](…)`, goes in. |
+| `[…]` after `:::grid` | A caption under the whole grid. Optional. |
+| `height="200"` | The row height before rows stretch to fill (default 170). Bigger means fewer images per row. |
+| each image's `[…]` | Its caption, shown in the larger view (not on the grid, so nothing covers the pictures). |
+
+Clicking an image opens the larger view, and the arrows step through that grid. Image sizes are read when the site
+builds, so the grid is laid out before anything loads and doesn't jump. On phones the rows are shorter.
+
+## A code snippet
+
+Every fenced code block becomes a framed snippet: a bar on top with the filename (or the language) and a **Copy**
+button, the highlighted code, and an optional caption bar under it.
+
+````markdown
+```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+PLIES = [0, 45, -45, 90]
+```
+````
+
+| Part | What it does |
+| --- | --- |
+| ` ```python ` | The language, for the highlighting; shown in the bar when there's no title. |
+| `title="…"` | A filename (or any name) for the bar. Optional. |
+| `caption="…"` | A caption under the code. Optional. |
+
+Copy puts the code on the clipboard exactly as written. To show a fence itself (like the example above), wrap it in a
+fence with more backticks.
 
 ## A website: `::site`
 
@@ -158,7 +234,7 @@ Everything else goes in the case study: images, `::site`, `::repo` and `::model`
 
 ## A directive by accident?
 
-Only `::site`, `::repo` and `::model` mean anything. Anything else that looks like a directive (`TODO:fix` in a sentence, or a
+Only `::image`, `:::grid`, `::site`, `::repo` and `::model` mean anything. Anything else that looks like a directive (`TODO:fix` in a sentence, or a
 line starting `::`) is left exactly as you wrote it.
 
 ## Changing them
@@ -168,5 +244,8 @@ line starting `::`) is left exactly as you wrote it.
 - The repository viewer: `src/lib/repos.mjs` (limits at the top) · `src/styles/repo.css` · `src/scripts/repo.ts`
 - The 3D model: `src/scripts/model-viewer.ts` (shared with the pinned one) · `src/scripts/model-embed.ts` · its frame
   in `src/styles/frame.css` · "Drag to spin": `src/i18n/<lang>.yaml` → `projects.modelHint`
-- The image frame: `.prose-site img` in `src/styles/global.css`
+- Images and grids: `src/lib/images.mjs` (the default row height is there) · their look in `src/styles/frame.css` ·
+  the plain image frame: `.prose-site img` in `src/styles/global.css` · the larger view: `src/scripts/lightbox.ts`
+- Code snippets: `codeNodes` in `src/lib/embeds.mjs` · `.cb` in `src/styles/frame.css` · Copy: `src/scripts/code.ts`
+- Editing any of these Markdown plugins re-renders every page automatically (`pluginsVersion` in `astro.config.mjs`)
 - Reading the directives: `src/lib/embeds.mjs`

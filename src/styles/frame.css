@@ -61,3 +61,59 @@
 .mv-cap { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 10px 14px; border-top: 1px solid var(--line); }
 .mv-title { font-size: 14px; color: var(--fg); }
 .mv-cap .mono { font-size: 11px; }
+
+/* ::image (lib/images.mjs): the same frame as the other embeds, the picture edge to edge, and a caption bar like the
+   model viewer's. The !important rules beat the posts' and case studies' own image spacing and frames. */
+.im { margin: 36px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); max-width: none !important; }
+.im.im-small { max-width: min(100%, 420px) !important; margin-inline: auto; }
+.im-pic img { display: block !important; width: 100% !important; height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+.im-pic p:has(> img:only-child) { margin: 0 !important; }
+.im-cap { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; color: var(--fg); }
+
+/* :::grid: justified rows. Each tile starts at its image's width for the row height (--ar × --row) and grows in
+   proportion to it, so every row, the last one too, is exactly the full width; images are cropped a little to fit. */
+.ig { margin: 40px 0; --k: 1; }
+.ig-rows { display: flex; flex-wrap: wrap; gap: 8px; }
+/* The grow factor is scaled ×100: CSS only shares out a fraction of the spare room when the factors add up to less
+   than 1, which would leave a lone portrait image in the last row short of the edge. */
+.ig-item { flex-grow: calc(var(--ar) * 100); flex-shrink: 1; flex-basis: calc(var(--ar) * var(--row) * var(--k)); height: calc(var(--row) * var(--k)); min-width: 0; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #D6D6D6; }
+.ig-item p { display: contents; }
+.ig-item img { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; object-fit: cover; }
+.ig-cap { margin-top: 10px; font-size: 14px; color: var(--muted); text-align: center; }
+@media (max-width: 640px) { .ig { --k: .62; } .ig-rows { gap: 6px; } }
+
+/* Images that open larger (scripts/lightbox.ts). */
+.zoomable { cursor: zoom-in; }
+.zoomable:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+/* The larger view (scripts/lightbox.ts): a native <dialog>, so focus stays inside and Esc closes it. */
+.lb { width: 100vw; height: 100svh; max-width: none; max-height: none; margin: 0; padding: max(16px, env(safe-area-inset-top, 0px)) var(--gutter-r, 16px) max(16px, env(safe-area-inset-bottom, 0px)) var(--gutter, 16px);
+  border: 0; background: rgb(11 11 11 / .94); color: #fff; display: none; grid-template-rows: minmax(0, 1fr) auto; gap: 16px; }
+.lb[open] { display: grid; }
+.lb::backdrop { background: transparent; }
+html.lb-open { overflow: hidden; }
+.lb-fig { margin: 0; min-height: 0; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 12px; }
+.lb-img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 10px; min-height: 0; }
+.lb-cap { max-width: 70ch; text-align: center; font-size: 15px; line-height: 1.45; color: rgb(255 255 255 / .82); }
+.lb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: rgb(255 255 255 / .6); }
+.lb-btns { display: flex; gap: 8px; margin-left: auto; }
+.lb-btn { min-width: 44px; height: 40px; padding: 0 14px; border-radius: 999px; border: 1.5px solid rgb(255 255 255 / .35); background: none; color: #fff; cursor: pointer; font: inherit; letter-spacing: inherit; text-transform: inherit; transition: border-color .2s, background .2s, color .2s; }
+.lb-btn:hover { border-color: #fff; }
+.lb-close { background: #fff; color: #0B0B0B; border-color: #fff; }
+.lb-close:hover { background: none; color: #fff; }
+.lb-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+html:not(.no-motion) .lb[open] { animation: lb-in .3s var(--ease, ease) both; }
+@keyframes lb-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .lb[open] { animation: none !important; } }
+
+/* Code snippets (every fenced code block in Markdown, lib/embeds.mjs): the same frame as the other embeds, a bar with the
+   filename or language and a Copy button, the highlighted code, and an optional caption bar. */
+.cb { margin: 28px 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: #24292e; max-width: none !important; }
+.cb-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.cb-name { font-family: var(--font-mono); font-size: 12px; letter-spacing: .04em; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cb-name.cb-file { color: var(--fg); }
+.cb-copy { flex: none; height: 28px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: var(--fg); cursor: pointer; font-size: 11px; transition: border-color .2s, background .2s, color .2s; }
+.cb-copy:hover { border-color: var(--fg); }
+.cb-copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cb pre { margin: 0 !important; border-radius: 0 !important; padding: 16px 18px !important; overflow-x: auto; font-size: 13.5px !important; line-height: 1.6 !important; }
+.cb-cap { padding: 10px 14px; border-top: 1px solid var(--line); background: var(--bg); font-size: 14px; line-height: 1.4; color: var(--fg); }

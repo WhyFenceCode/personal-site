@@ -65,7 +65,31 @@ every heading moves down one level automatically. Each section:
 
 Always write the alt text (the part in square brackets). Images sit in the same frame as the website and model embeds
 (a thin line and 10px corners, the picture filling it), and photos show in greyscale, per the brand kit.
-Put an image anywhere: between paragraphs, before or after an embed. More in [embeds.md](embeds.md#an-image).
+Put an image anywhere: between paragraphs, before or after an embed. Readers can click any image to see it larger.
+
+For a caption, use `::image`; for several images side by side, a grid:
+
+```markdown
+::image[The hull after its first coat]{src="./hull.jpg" alt="The hull on the bench"}
+
+:::grid[Three test layups]
+::image[Flax]{src="./a.jpg" alt="…"}
+::image[Carbon]{src="./b.jpg" alt="…"}
+::image[Basalt]{src="./c.jpg" alt="…"}
+:::
+```
+
+Grids lay images out in rows that are each exactly the full width. More in [embeds.md](embeds.md#an-image).
+
+### Code
+
+Fenced code blocks become framed snippets with a Copy button. Name the file and add a caption on the opening fence:
+
+````markdown
+```python title="layup/plies.py" caption="Each ply's angle"
+PLIES = [0, 45, -45, 90]
+```
+````
 
 Images from other websites (`https://…`) aren't allowed: the build stops and says which one. Loading them would
 send visitors' details to that website, which the privacy policy promises never happens. Download the image and put

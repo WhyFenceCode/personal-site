@@ -216,7 +216,7 @@
   /* Images placed in Markdown (posts, case studies, docs) sit in the same frame as the site and model embeds: a 1px
      line and 10px corners, the picture filling it edge to edge (its corners cut to the curve). Images inside embeds keep
      their own look. */
-  .prose-site img:not(.bf img):not(.rv img):not(.mv img) {
+  .prose-site img:not(.bf img):not(.rv img):not(.mv img):not(.im img):not(.ig img) {
     display: block; max-width: 100%; height: auto; box-sizing: border-box;
     border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
   }

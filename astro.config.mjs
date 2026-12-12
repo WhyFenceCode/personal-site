@@ -10,10 +10,16 @@ import { rehypeHeadingIds } from '@astrojs/markdown-remark';
 import { remarkSiteTokens } from './src/lib/remark-site-tokens.mjs';
 import { remarkSiteLinks, rehypeBlogDemote, rehypeBlogAnchors } from './src/lib/markdown-blog.mjs';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import remarkDirective from 'remark-directive';
 import { remarkEmbeds } from './src/lib/embeds.mjs';
 
 const site = parse(readFileSync(new URL('./src/config/site.yaml', import.meta.url), 'utf8'));
+// A fingerprint of the Markdown plugins' code (see markdown below).
+const pluginsVersion = createHash('sha1')
+  .update(['embeds', 'images', 'frame', 'repos', 'markdown-blog', 'remark-site-tokens'].map((n) => readFileSync(new URL(`./src/lib/${n}.mjs`, import.meta.url), 'utf8')).join('\n'))
+  .digest('hex').slice(0, 12);
+
 // The GitHub repo, so links in the docs pages to files that aren't docs (e.g. src/config/site.yaml) open on GitHub.
 let repo = '';
 try { repo = execSync('git remote get-url origin', { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim().replace(/\.git$/, '').replace(/^git@github\.com:/, 'https://github.com/'); } catch {}
@@ -60,8 +66,10 @@ export default defineConfig({
   // Blog posts and docs: links between .md files, heading levels, and a "#" link on each heading (src/lib/markdown-blog.mjs).
   // rehypeHeadingIds is listed so the ids exist before the anchors are added; Astro then doesn't add it again.
   markdown: {
-    // remarkDirective + remarkEmbeds: ::site{…} and ::repo{…} placed anywhere in Markdown (src/lib/embeds.mjs).
-    remarkPlugins: [remarkDirective, remarkSiteTokens(site), remarkSiteLinks({ lang: site.languages[0], repo }), remarkEmbeds],
+    // remarkDirective + remarkEmbeds: ::site, ::repo, ::model, ::image, :::grid and framed code (src/lib/embeds.mjs).
+    // `version` is a fingerprint of the plugins' own code: Astro keeps rendered Markdown until a file or the Markdown
+    // settings change, so without it an edit to a plugin would leave old renders in place.
+    remarkPlugins: [remarkDirective, remarkSiteTokens(site), remarkSiteLinks({ lang: site.languages[0], repo }), [remarkEmbeds, { version: pluginsVersion }]],
     rehypePlugins: [rehypeBlogDemote, rehypeHeadingIds, rehypeBlogAnchors],
   },
   vite: { plugins: [tailwindcss()] },

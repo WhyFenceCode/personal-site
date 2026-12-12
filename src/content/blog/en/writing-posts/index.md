@@ -84,6 +84,46 @@ Images keep working anywhere around them, in the same frame as the embeds:
 
 ![This site on a tablet](./phone.jpg)
 
+# Images with captions, grids and code
+
+An image with a caption bar under it. Click any image on the page to see it larger:
+
+```markdown
+::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page"}
+```
+
+::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page"}
+
+A grid: justified rows, every row exactly the full width. Click one to step through the grid:
+
+```markdown
+:::grid[Three sites, three shapes]
+::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop"}
+::image[Extracurricular API]{src="./api-card.jpg" alt="The API's documentation page"}
+::image[Iris docs on a tablet]{src="./iris-tablet.jpg" alt="The Iris docs on a tablet"}
+::image[This site on a tablet]{src="./phone.jpg" alt="This site on a tablet"}
+:::
+```
+
+:::grid[Three sites, three shapes]
+::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop"}
+::image[Extracurricular API]{src="./api-card.jpg" alt="The API's documentation page"}
+::image[Iris docs on a tablet]{src="./iris-tablet.jpg" alt="The Iris docs on a tablet"}
+::image[This site on a tablet]{src="./phone.jpg" alt="This site on a tablet"}
+:::
+
+A code snippet with a filename and a caption, and a Copy button:
+
+````markdown
+```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+PLIES = [0, 45, -45, 90]
+```
+````
+
+```python title="layup/plies.py" caption="Each ply's angle, in degrees"
+PLIES = [0, 45, -45, 90]
+```
+
 # Links
 
 - Another post, by its file, the same as on GitHub: [Starting a blog](../hello-blog/index.md), or [one of its sections](../hello-blog/index.md#what-to-expect).

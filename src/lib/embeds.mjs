@@ -9,6 +9,10 @@
  *   ::repo[owner/name]                                         the same, shorter
  *   ::model{src="/models/foil.glb"}                            a 3D model to drag and spin (file in public/models/)
  *   ::model[Caption]{src="…" turn="54" tilt="26"}              with a caption, starting from a chosen angle
+ *   ::image[Caption]{src="./a.png" alt="…"}                    an image with a caption (lib/images.mjs)
+ *   :::grid[Caption] … :::                                      a grid of images in justified rows (lib/images.mjs)
+ *   ```ts title="src/x.ts" caption="…"                          every code block: framed, with a bar (filename or
+ *                                                               language) and a Copy button (codeNodes below)
  *
  * The site frame works like the one on project pages: an outside website only loads after the visitor presses
  * Continue on a card that explains what that means. Without image="…" it uses the screenshot from `pnpm shots`
@@ -21,6 +25,7 @@ import { join, dirname, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frameHtml, canFrame } from './frame.mjs';
 import { viewerHtml } from './repos.mjs';
+import { imageNodes, gridNodes } from './images.mjs';
 
 const site = (() => { try { return parse(readFileSync(join(process.cwd(), 'src', 'config', 'site.yaml'), 'utf8')); } catch { return {}; } })();
 /** One interface string from src/i18n/<lang>.yaml (a dotted key), falling back to the default language. */
@@ -85,10 +90,16 @@ export function remarkEmbeds() {
         } else if (node.type === 'leafDirective' && node.name === 'repo') {
           const spec = node.attributes?.name || node.attributes?.repo || node.children?.map(textOf).join('').trim();
           jobs.push(viewerHtml(spec).then((html) => { parent.children[at] = { type: 'html', value: html }; }));
+        } else if (node.type === 'leafDirective' && node.name === 'image') {
+          parent.children[at] = { type: 'embedGroup', children: imageNodes(node, path) };
+        } else if (node.type === 'containerDirective' && node.name === 'grid') {
+          parent.children[at] = { type: 'embedGroup', children: gridNodes(node, path) };
         } else if (node.type === 'leafDirective' && node.name === 'model') {
           parent.children[at] = { type: 'html', value: modelHtml(node, lang) };
         } else if (node.type === 'leafDirective' && node.name === 'site') {
           jobs.push(siteNodes(node, path, lang).then((nodes) => { parent.children[at] = { type: 'embedGroup', children: nodes }; }));
+        } else if (node.type === 'code' && !node.data?.framed) {
+          parent.children[at] = { type: 'embedGroup', children: codeNodes(node) };
         } else if (node.type === 'textDirective' || node.type === 'leafDirective' || node.type === 'containerDirective') {
           parent.children[at] = node.type === 'textDirective' ? asText(node) : { type: 'paragraph', children: [asText(node)] };
           if (node.type === 'containerDirective') parent.children.splice(at + 1, 0, ...(node.children ?? []));
@@ -146,4 +157,24 @@ function modelHtml(node, lang) {
   <div class="mv-stage" data-model-stage></div>
   <figcaption class="mv-cap">${caption ? `<span class="mv-title">${esc(caption)}</span>` : ''}<span class="mono muted" data-model-note data-hint="${esc(hint)}">Loading model…</span></figcaption>
 </figure>`;
+}
+
+/* ---------- Code snippets ---------- */
+const LANGS = { ts: 'TypeScript', tsx: 'TSX', js: 'JavaScript', mjs: 'JavaScript', jsx: 'JSX', py: 'Python', python: 'Python', sh: 'Shell', bash: 'Shell', zsh: 'Shell',
+  powershell: 'PowerShell', ps1: 'PowerShell', json: 'JSON', yaml: 'YAML', yml: 'YAML', toml: 'TOML', html: 'HTML', css: 'CSS', md: 'Markdown', markdown: 'Markdown',
+  astro: 'Astro', c: 'C', cpp: 'C++', cs: 'C#', java: 'Java', rust: 'Rust', rs: 'Rust', go: 'Go', glsl: 'GLSL', sql: 'SQL', text: 'Text', txt: 'Text', diff: 'Diff', xml: 'XML' };
+/** `title="…"` and `caption="…"` from a code fence's meta (after the language). */
+const metaOf = (meta, key) => meta?.match(new RegExp(`${key}=(?:"([^"]*)"|'([^']*)')`))?.slice(1).find((v) => v !== undefined) ?? '';
+
+/** A fenced code block → a framed snippet: a bar with its filename (or language) and a Copy button, the highlighted code
+ *  (Astro's own highlighting still runs on the code node), and an optional caption bar under it. */
+function codeNodes(node) {
+  const title = metaOf(node.meta, 'title'), caption = metaOf(node.meta, 'caption');
+  const name = title || LANGS[(node.lang ?? '').toLowerCase()] || (node.lang ? node.lang.toUpperCase() : 'Code');
+  node.data = { ...(node.data ?? {}), framed: true };
+  return [
+    { type: 'html', value: `<figure class="cb"><div class="cb-bar"><span class="cb-name${title ? ' cb-file' : ''}">${esc(name)}</span><button type="button" class="cb-copy mono" data-copy-code hidden>Copy</button></div>` },
+    node,
+    { type: 'html', value: `${caption ? `<figcaption class="cb-cap">${esc(caption)}</figcaption>` : ''}</figure>` },
+  ];
 }
