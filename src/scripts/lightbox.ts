@@ -31,7 +31,7 @@ function build() {
   d.addEventListener('click', (e) => {
     const b = (e.target as Element).closest<HTMLButtonElement>('[data-lb]');
     if (b) { const a = b.dataset.lb; if (a === 'close') close(); else go(a === 'next' ? 1 : -1); return; }
-    if (!(e.target as Element).closest('.lb-img, .lb-bar')) close(); // a click outside the picture
+    if (!(e.target as Element).closest('.lb-img, .lb-bar, a')) close(); // a click outside the picture (links still work)
   });
   d.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowRight') { e.preventDefault(); go(1); }
@@ -50,8 +50,19 @@ function show() {
   big.src = img.currentSrc || img.src; big.alt = img.alt;
   big.style.filter = getComputedStyle(img).filter; // the same treatment as on the page (blog photos are greyscale)
   const cap = captionOf(img);
-  d.querySelector('.lb-cap')!.textContent = cap;
-  d.querySelector<HTMLElement>('.lb-cap')!.hidden = !cap;
+  const capEl = d.querySelector<HTMLElement>('.lb-cap')!;
+  capEl.replaceChildren();
+  if (cap) capEl.append(Object.assign(document.createElement('span'), { textContent: cap }));
+  // The photo's credit, when it has one ("Photo: Jane Doe ↗ · CC BY 4.0"), built as elements, never as HTML.
+  const src = img.closest<HTMLElement>('[data-zoom-credit]')?.dataset;
+  if (src?.zoomCredit) {
+    const line = Object.assign(document.createElement('span'), { className: 'lb-credit', textContent: 'Photo: ' });
+    const url = src.zoomCreditUrl;
+    line.append(url ? Object.assign(document.createElement('a'), { href: url, rel: 'noopener', textContent: `${src.zoomCredit} ↗` }) : src.zoomCredit);
+    if (src.zoomLicense) line.append(` · ${src.zoomLicense}`);
+    capEl.append(line);
+  }
+  capEl.hidden = !capEl.childNodes.length;
   d.querySelector('.lb-count')!.textContent = list.length > 1 ? `${index + 1} / ${list.length}` : '';
   d.querySelectorAll<HTMLButtonElement>('[data-lb="prev"], [data-lb="next"]').forEach((b) => (b.hidden = list.length < 2));
 }

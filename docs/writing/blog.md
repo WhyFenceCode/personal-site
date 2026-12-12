@@ -79,7 +79,9 @@ For a caption, use `::image`; for several images side by side, a grid:
 :::
 ```
 
-Grids lay images out in rows that are each exactly the full width. More in [embeds.md](embeds.md#an-image).
+Grids lay images out in rows that are each exactly the full width. A photo someone else took can carry its credit,
+shown in the caption bar: `credit="Jane Doe" creditUrl="https://…" license="CC BY 4.0"`. More in
+[embeds.md](embeds.md#an-image).
 
 ### Code
 

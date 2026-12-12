@@ -6,7 +6,7 @@ spin. Each sits exactly where you write it, between paragraphs and the others, a
 one frame: a thin line and 10px corners.
 
 **Captions are always optional.** Leave out the `[…]` and there's simply no caption
-bar; the larger view then shows the image on its own.
+bar; the larger view then shows the image on its own. Credits work the same way: only there when you add one.
 
 They're written as directives (the same idea as Starlight's), so the files stay plain `.md`:
 
@@ -58,6 +58,20 @@ Or `::image`, which adds a caption bar under it (in the same style as the model 
 | `src="…"` | The image, next to the Markdown file or in a folder beside it (`./images/…`), or `/file.png` from `public/`. |
 | `alt="…"` | What the image shows, for screen readers and if it can't load. Always write it (it falls back to the caption). |
 | `size="small"` | Half the width, centred. Without it, the image is the full width of the text. |
+| `credit="…"` | Who took it, for a photo that isn't yours: "Photo: Jane Doe" on the right of the caption bar. Optional. |
+| `creditUrl="https://…"` | Where it came from: the credit becomes a link to it. Optional. |
+| `license="…"` | Its licence, after the credit: "Photo: Jane Doe ↗ · CC BY 4.0". Optional. |
+
+**Someone else's photo.** Public photos usually need credit, and some licences (like Creative Commons BY) require the
+name, a link and the licence. Download the photo, put it next to the file, and credit it:
+
+```markdown
+::image[Kingston harbour at dusk]{src="./images/harbour.jpg" alt="Boats in the harbour at sunset" credit="Jane Doe" creditUrl="https://unsplash.com/photos/abc123" license="Unsplash License"}
+```
+
+The credit shows in the caption bar and in the larger view. Check each photo's licence before using it: "free to
+use" sites (Unsplash, Pexels) need no credit but welcome it, Creative Commons ones need it, and Wikimedia files list
+theirs on the file page.
 
 **Where to put the file.** Next to the post or project file, or in a folder beside it:
 
@@ -102,6 +116,7 @@ the most, so mix shapes or order them so rows share out evenly). Wide images get
 | `[…]` after `:::grid` | A caption under the whole grid. Optional. |
 | `height="200"` | The row height before rows stretch to fill (default 170). Bigger means fewer images per row. |
 | each image's `[…]` | Its caption, shown in the larger view (not on the grid, so nothing covers the pictures). |
+| each image's `credit`, `creditUrl`, `license` | As for `::image`. Shown in the larger view, and every credit is listed once under the grid ("Photos: Jane Doe ↗, Sam Lee ↗ · CC BY 4.0"). |
 
 Clicking an image opens the larger view, and the arrows step through that grid. Image sizes are read when the site
 builds, so the grid is laid out before anything loads and doesn't jump. On phones the rows are shorter.

@@ -3,6 +3,9 @@
  *
  *   ::image[Caption]{src="./a.png" alt="What it shows"}        one image, framed, with a caption bar under it
  *   ::image{src="./a.png" alt="…" size="small"}                 half the width, centred
+ *   ::image[Caption]{src="./a.jpg" alt="…" credit="Jane Doe" creditUrl="https://…" license="CC BY 4.0"}
+ *                                                               a photo someone else took: "Photo: Jane Doe ↗ · CC BY 4.0"
+ *                                                               in the caption bar (under a grid, all its credits)
  *
  *   :::grid[Caption for the whole grid]{height="170"}           a grid of images in justified rows: every row is
  *   ::image[Layup A]{src="./a.jpg" alt="…"}                     exactly the full width, each image keeps close to its
@@ -51,8 +54,21 @@ function itemOf(node) {
   if (node.type === 'image') return { src: node.url, alt: node.alt ?? '', caption: node.title ?? '' };
   const a = node.attributes ?? {};
   const caption = node.children?.map(textOf).join('').trim() ?? '';
-  return { src: a.src ?? '', alt: a.alt ?? caption, caption, size: a.size };
+  return { src: a.src ?? '', alt: a.alt ?? caption, caption, size: a.size, credit: a.credit ?? '', creditUrl: a.creditUrl ?? a.crediturl ?? '', license: a.license ?? '' };
 }
+/** "Photo: Jane Doe ↗ · CC BY 4.0", the name linking to the source when there's a creditUrl. Empty without a credit. */
+const safeUrl = (u) => (/^https?:\/\//i.test(u ?? '') ? u : '');
+/** "Jane Doe ↗ · CC BY 4.0": the name (a link to the source when there's a creditUrl) and the licence. */
+function creditName(it) {
+  const url = safeUrl(it.creditUrl);
+  const name = url ? `<a href="${esc(url)}" rel="noopener">${esc(it.credit)} ↗</a>` : esc(it.credit);
+  return `${name}${it.license ? ` · ${esc(it.license)}` : ''}`;
+}
+function creditHtml(it) {
+  return it.credit ? `<span class="credit">Photo: ${creditName(it)}</span>` : '';
+}
+/** The same credit as data for the larger view (scripts/lightbox.ts). */
+const creditData = (it) => (it.credit ? ` data-zoom-credit="${esc(it.credit)}" data-zoom-credit-url="${esc(safeUrl(it.creditUrl))}" data-zoom-license="${esc(it.license)}"` : '');
 const imageNode = (it) => ({ type: 'image', url: it.src, alt: it.alt || it.caption || '', title: null });
 const ratioOf = (it, mdPath) => { const f = fileOf(it.src, mdPath), s = f && existsSync(f) ? imageSize(f) : null; return s && s.h ? s.w / s.h : 1.5; };
 const bad = (msg) => [{ type: 'paragraph', children: [{ type: 'text', value: msg }] }];
@@ -64,9 +80,9 @@ export function imageNodes(node, mdPath) {
   if (/^(https?:)?\/\//i.test(it.src)) return bad(`::image can't use images from other websites (${it.src}): download it and put it next to the file`);
   const small = it.size === 'small';
   return [
-    { type: 'html', value: `<figure class="im${small ? ' im-small' : ''}" data-zoom-caption="${esc(it.caption)}"><div class="im-pic">` },
+    { type: 'html', value: `<figure class="im${small ? ' im-small' : ''}" data-zoom-caption="${esc(it.caption)}"${creditData(it)}><div class="im-pic">` },
     imageNode(it),
-    { type: 'html', value: `</div>${it.caption ? `<figcaption class="im-cap">${esc(it.caption)}</figcaption>` : ''}</figure>` },
+    { type: 'html', value: `</div>${it.caption || it.credit ? `<figcaption class="im-cap">${it.caption ? `<span>${esc(it.caption)}</span>` : ''}${creditHtml(it)}</figcaption>` : ''}</figure>` },
   ];
 }
 
@@ -89,8 +105,11 @@ export function gridNodes(node, mdPath) {
   const out = [{ type: 'html', value: `<figure class="ig" style="--row:${h}px" data-zoom-group><div class="ig-rows">` }];
   for (const it of items) {
     const ar = ratioOf(it, mdPath).toFixed(3);
-    out.push({ type: 'html', value: `<div class="ig-item" style="--ar:${ar}" data-zoom-caption="${esc(it.caption)}">` }, imageNode(it), { type: 'html', value: '</div>' });
+    out.push({ type: 'html', value: `<div class="ig-item" style="--ar:${ar}" data-zoom-caption="${esc(it.caption)}"${creditData(it)}>` }, imageNode(it), { type: 'html', value: '</div>' });
   }
-  out.push({ type: 'html', value: `</div>${caption ? `<figcaption class="ig-cap">${esc(caption)}</figcaption>` : ''}</figure>` });
+  // Every credit in the grid, once each, under it: attribution visible without opening anything.
+  const seen = new Set(), credits = items.filter((it) => it.credit && !seen.has(it.credit + it.license) && seen.add(it.credit + it.license));
+  const creditLine = credits.length ? `<span class="credit">${credits.length > 1 ? 'Photos' : 'Photo'}: ${credits.map(creditName).join(', ')}</span>` : '';
+  out.push({ type: 'html', value: `</div>${caption || creditLine ? `<figcaption class="ig-cap">${caption ? `<span>${esc(caption)}</span>` : ''}${creditLine}</figcaption>` : ''}</figure>` });
   return out;
 }

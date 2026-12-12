@@ -89,16 +89,18 @@ Images keep working anywhere around them, in the same frame as the embeds:
 An image with a caption bar under it. Click any image on the page to see it larger:
 
 ```markdown
-::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page"}
+::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page" credit="Torsten Young" creditUrl="https://photos.torstenyoung.com" license="All rights reserved"}
 ```
 
-::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page"}
+::image[The photo site, as it opens]{src="./photosite.jpg" alt="The photo site's home page" credit="Torsten Young" creditUrl="https://photos.torstenyoung.com" license="All rights reserved"}
+
+`credit`, `creditUrl` and `license` are for photos someone else took (and, like the caption, all optional).
 
 A grid: justified rows, every row exactly the full width. Click one to step through the grid:
 
 ```markdown
 :::grid[Three sites, three shapes]
-::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop"}
+::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop" credit="Torsten Young" creditUrl="https://photos.torstenyoung.com"}
 ::image[Extracurricular API]{src="./api-card.jpg" alt="The API's documentation page"}
 ::image[Iris docs on a tablet]{src="./iris-tablet.jpg" alt="The Iris docs on a tablet"}
 ::image[This site on a tablet]{src="./phone.jpg" alt="This site on a tablet"}
@@ -106,7 +108,7 @@ A grid: justified rows, every row exactly the full width. Click one to step thro
 ```
 
 :::grid[Three sites, three shapes]
-::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop"}
+::image[Photo site, desktop]{src="./photosite.jpg" alt="The photo site on a desktop" credit="Torsten Young" creditUrl="https://photos.torstenyoung.com"}
 ::image[Extracurricular API]{src="./api-card.jpg" alt="The API's documentation page"}
 ::image[Iris docs on a tablet]{src="./iris-tablet.jpg" alt="The Iris docs on a tablet"}
 ::image[This site on a tablet]{src="./phone.jpg" alt="This site on a tablet"}
