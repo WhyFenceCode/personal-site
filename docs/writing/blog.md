@@ -133,8 +133,8 @@ Outside websites only load after the reader presses Continue. See [embeds.md](em
 pnpm dev
 ```
 
-Open http://localhost:4321/en/blog/. Drafts show here too. The draft post `writing-posts` shows every feature
-in use, so copy from it when unsure.
+Open http://localhost:4321/en/blog/. Drafts show here too. Every object you can put in a post (images, grids, code,
+websites, repositories, 3D models) is shown live on [examples.md](examples.md), ready to copy.
 
 ## 5. Publish
 

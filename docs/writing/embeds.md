@@ -8,6 +8,8 @@ one frame: a thin line and 10px corners.
 **Captions are always optional.** Leave out the `[…]` and there's simply no caption
 bar; the larger view then shows the image on its own. Credits work the same way: only there when you add one.
 
+**See them all live:** [examples.md](examples.md) shows every object rendered, each with the Markdown that made it.
+
 They're written as directives (the same idea as Starlight's), so the files stay plain `.md`:
 
 ```markdown

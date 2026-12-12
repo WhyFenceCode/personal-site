@@ -262,8 +262,20 @@ export async function viewerHtml(spec) {
 }
 
 /* ---------- Which repos the site uses ---------- */
-/** Every repo named in the content (project `repo:` fields, ::repo directives, ```repo blocks), so their file pages can be built. */
-export function reposInContent(root = join(process.cwd(), 'src', 'content')) {
+/** Markdown with its fenced code blocks taken out, and the blocks themselves ({ lang, body }). The outermost fence wins,
+ *  so an example fence shown inside a longer one stays part of that example. */
+export function splitFences(text) {
+  const blocks = [];
+  const rest = text.replace(/^[ \t]*(`{3,}|~{3,})([^\n]*)\n([\s\S]*?)^[ \t]*\1[ \t]*$/gm, (_, _fence, info, body) => {
+    blocks.push({ lang: info.trim().split(/\s+/)[0] ?? '', body });
+    return '';
+  });
+  return { rest, blocks };
+}
+
+/** Every repo named in the content and the docs (project `repo:` fields, ::repo directives, ```repo blocks), so their file
+ *  pages can be built. */
+export function reposInContent(roots = [join(process.cwd(), 'src', 'content'), join(process.cwd(), 'docs')]) {
   const found = new Set();
   const walk = (d) => {
     if (!existsSync(d)) return;
@@ -273,14 +285,16 @@ export function reposInContent(root = join(process.cwd(), 'src', 'content')) {
         const s = readFileSync(join(d, e.name), 'utf8');
         const fm = s.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
         const r = fm.match(/^repo:\s*["']?([^"'\s#]+)/m)?.[1]; if (r) found.add(r);
-        for (const m of s.matchAll(/^(`{3,}|~{3,})repo[ \t]*\r?\n[ \t]*([^\s`~]+)/gm)) found.add(m[2]);
-        for (const m of s.matchAll(/^::repo(?:\[([^\]]+)\])?(?:\{([^}]*)\})?/gm)) {
+        // Examples inside code blocks (the docs are full of them) don't count; a ```repo block itself does.
+        const { rest, blocks } = splitFences(s);
+        for (const b of blocks) if (b.lang === 'repo') found.add(b.body.trim().split(/\s+/)[0]);
+        for (const m of rest.matchAll(/^::repo(?:\[([^\]]+)\])?(?:\{([^}]*)\})?/gm)) {
           const name = m[2]?.match(/(?:name|repo)=["']([^"']+)/)?.[1] ?? m[1];
           if (name) found.add(name.trim());
         }
       }
     }
   };
-  walk(root);
+  roots.forEach(walk);
   return [...found].filter((s) => parseSpec(s));
 }

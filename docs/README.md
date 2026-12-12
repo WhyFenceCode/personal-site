@@ -10,6 +10,7 @@ repository; push to `main` and the site rebuilds. The same pages are on the site
 | --- | --- |
 | [Blog](writing/blog.md) | Writing a post: files, frontmatter, headings, images, links, the RSS feed, `/blog/newest` |
 | [Embeds: images, grids, code, websites, repositories and models](writing/embeds.md) | Images and `::image`, `:::grid`, code snippets, `::site`, `::repo` and `::model`: anywhere in a post or case study |
+| [Examples: every object, live](writing/examples.md) | Each object rendered, with the Markdown that made it, ready to copy |
 | [Projects, education and experience](writing/projects-and-resume.md) | Project pages, the top window (`showcase`), screenshots, and the resume's entries |
 | [3D models](writing/3d-models.md) | A model to spin, pinned beside a project or placed anywhere; from Fusion to the web |
 

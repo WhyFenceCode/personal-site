@@ -25,7 +25,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frameHtml, canFrame } from './frame.mjs';
-import { viewerHtml } from './repos.mjs';
+import { viewerHtml, splitFences } from './repos.mjs';
 import { imageNodes, gridNodes } from './images.mjs';
 
 const site = (() => { try { return parse(readFileSync(join(process.cwd(), 'src', 'config', 'site.yaml'), 'utf8')); } catch { return {}; } })();
@@ -48,8 +48,8 @@ export const siteShotName = (url) => {
   return `${(u.host + u.pathname).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}.jpg`;
 };
 
-/** Every ::site in the content: [{ url, image?, live }], for `pnpm shots` and the privacy policy's list. */
-export function sitesInContent(root = join(process.cwd(), 'src', 'content')) {
+/** Every ::site in the content and the docs: [{ url, image?, live }], for `pnpm shots` and the privacy policy's list. */
+export function sitesInContent(roots = [join(process.cwd(), 'src', 'content'), join(process.cwd(), 'docs')]) {
   const out = [];
   const walk = (d) => {
     if (!existsSync(d)) return;
@@ -57,14 +57,15 @@ export function sitesInContent(root = join(process.cwd(), 'src', 'content')) {
       const p = join(d, e.name);
       if (e.isDirectory()) walk(p);
       else if (/\.mdx?$/.test(e.name)) {
-        for (const m of readFileSync(p, 'utf8').matchAll(/^::site(?:\[[^\]]*\])?\{([^}]*)\}/gm)) {
+        // Examples inside code blocks (the docs are full of them) don't count.
+        for (const m of splitFences(readFileSync(p, 'utf8')).rest.matchAll(/^::site(?:\[[^\]]*\])?\{([^}]*)\}/gm)) {
           const attrs = Object.fromEntries([...m[1].matchAll(/([\w-]+)=["']([^"']*)["']/g)].map((a) => [a[1], a[2]]));
           if (attrs.url) out.push({ url: attrs.url, image: attrs.image, live: attrs.live !== 'false' });
         }
       }
     }
   };
-  walk(root);
+  roots.forEach(walk);
   return out;
 }
 
