@@ -3,6 +3,8 @@
  * Under `astro dev` only, it adds two pages as routes:
  *   /<lang>/edit          src/dev/pages/data.astro     books, Strava, listening, places
  *   /<lang>/edit/content  src/dev/pages/content.astro  Markdown and settings files (see edit-content.mjs)
+ *   /<lang>/edit/legal    src/dev/pages/legal.astro    the legal pages, and the legal details in site.yaml
+ *   /<lang>/edit/style    src/dev/pages/style.astro    the accent colour in site.yaml
  * and a Vite plugin that answers their /edit/api/… requests and sends /edit and /edit/content to the first language.
  * A build doesn't add either, so none of the editor ends up in dist/.
  *
@@ -315,7 +317,10 @@ function importStrava(req, ext, miles) {
   });
 }
 
-const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity, site: putSite };
+const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity,
+  // The Style and Legal pages each save their own part of site.yaml; the other part is written back as it is.
+  accent: (b) => putSite({ ...getSite(), accent: b.accent }),
+  legal: (b) => putSite({ ...getSite(), legal: b.legal }) };
 
 /**
  * The editor as an Astro integration: under `astro dev` it adds the two pages as routes and this file's Vite plugin.
@@ -330,6 +335,8 @@ export function devEditor() {
         if (command !== 'dev') return;
         injectRoute({ pattern: '/[lang]/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/edit/legal', entrypoint: new URL('./pages/legal.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/edit/style', entrypoint: new URL('./pages/style.astro', import.meta.url) });
         updateConfig({ vite: { plugins: [devEdit()] } });
       },
     },
@@ -350,10 +357,10 @@ function devEdit() {
           res.setHeader('Cache-Control', 'no-store');
           res.end(type === 'application/json' ? JSON.stringify(body) : body);
         };
-        // The pages themselves are Astro pages, /<lang>/edit and /<lang>/edit/content (src/pages/[lang]/edit/), which
-        // only exist in dev. /edit and /edit/content without a language go to the site's first language.
-        const short = url.pathname.match(/^\/edit(\/content)?\/?$/);
-        if (short) { res.statusCode = 302; res.setHeader('Location', `/${DEFAULT_LANG}/edit/${short[1] ? 'content/' : ''}${url.hash}`); return res.end(); }
+        // The pages are /<lang>/edit[/content|/legal|/style] (src/dev/pages/). Without a language they go to the
+        // site's first one.
+        const short = url.pathname.match(/^\/edit(\/(?:content|legal|style))?\/?$/);
+        if (short) { res.statusCode = 302; res.setHeader('Location', `/${DEFAULT_LANG}/edit${short[1] ?? ''}/`); return res.end(); }
         if (!url.pathname.startsWith('/edit/api')) return next();
         // Only this page may write: another site open in the browser can't post here, because it would have
         // to send a non-form content type from a different origin, which the browser won't do without asking us first.

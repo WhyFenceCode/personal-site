@@ -1,0 +1,49 @@
+---
+/* /<lang>/edit/style: the accent colour in site.yaml. Added as a route only under `pnpm dev` (devEditor in edit-plugin.mjs), so a build
+   never sees it. Frame: src/dev/EditShell.astro; script: src/dev/edit-site.js. */
+import EditShell from '../EditShell.astro';
+import { languages, type Lang } from '../../lib/i18n';
+
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+// A few accents to start from: each one is at least 3:1 against the grey paper, enough for focus rings and markers.
+const presets = ['#7E76D0', '#3D6FD9', '#23806F', '#B07410', '#D2461F', '#B8437F', '#7A5E48', '#2B2B2B'];
+---
+<EditShell lang={lang} current="style" title="Style">
+
+  <div class="ed-page" id="ed-site" data-part="style">
+    <p class="mono muted ed-src">src/config/site.yaml</p>
+    <h2 class="ed-title">Style</h2>
+    <section class="ed-sec">
+      <p class="mono ed-label">Accent colour</p>
+      <p class="ed-hint">The one colour the site uses sparingly: focus rings, link underlines, markers, the 3D light. This page shows it as you pick; the site changes when you save.</p>
+      <div class="ed-accent">
+        <label class="ed-swatch" title="Pick a colour"><input type="color" id="accent" aria-label="Accent colour"></label>
+        <input class="ed-in mono" id="accent-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Accent colour as hex" placeholder="#7E76D0">
+        <button type="button" class="ed-chip" id="accent-reset" hidden>Back to saved</button>
+        <span class="ed-contrast mono" id="accent-contrast"></span>
+      </div>
+      <div class="ed-presets" role="group" aria-label="Suggested colours">
+        {presets.map((c) => <button type="button" class="ed-preset" data-color={c} style={`--c:${c}`} title={c} aria-label={`Use ${c}`}></button>)}
+      </div>
+      <div class="ed-accent-demo" aria-hidden="true">
+        <span class="ed-demo-eyebrow">Section</span>
+        <span class="ed-demo-name">Torsten Young<i>.</i></span>
+        <span class="link">A link</span>
+        <span class="ed-demo-live"><i></i>Live</span>
+        <span class="ed-demo-focus">Focus ring</span>
+        <span class="ed-demo-select">selected text</span>
+      </div>
+    </section>
+
+    <div class="ed-savebar idle" role="region" aria-label="Save">
+      <span class="mono" id="status" role="status">Loading…</span>
+      <button type="button" class="btn ed-btn" id="save" disabled>Save changes</button>
+    </div>
+  </div>
+</EditShell>
+
+<script>
+  import { initSite } from '../edit-site.js';
+  document.addEventListener('astro:page-load', () => { const root = document.getElementById('ed-site'); if (root) initSite(root); });
+</script>

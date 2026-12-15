@@ -1,0 +1,10 @@
+---
+/* /<lang>/edit/legal: the legal pages' text, and the legal details in site.yaml. Added as a route only under `pnpm dev` (devEditor in edit-plugin.mjs), so a build
+   never sees it. The editor itself is src/dev/ContentEditor.astro. */
+import ContentEditor from '../ContentEditor.astro';
+import { languages, type Lang } from '../../lib/i18n';
+
+export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
+const { lang } = Astro.params as { lang: Lang };
+---
+<ContentEditor lang={lang} scope="legal" />

@@ -155,7 +155,9 @@
 .ed-preset:hover { transform: scale(1.15); }
 .ed-preset[aria-pressed="true"] { outline: 1.5px solid var(--fg); outline-offset: 3px; }
 .ed-accent-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
-.ed-accent-demo .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+/* Its own copy of the site's eyebrow (a square, then the label): the real .eyebrow gets moved by the site's scripts. */
+.ed-demo-eyebrow { display: inline-flex; align-items: center; gap: 10px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ed-demo-eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); flex: none; }
 .ed-accent-demo .link { --ul-base: 0%; background-size: 100% 1.5px, 0% 1.5px; }
 .ed-demo-name { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; font-size: 18px; }
 .ed-demo-name i { font-style: normal; color: var(--accent); }
@@ -171,3 +173,4 @@
 .ed-inline { display: flex; align-items: center; gap: 10px; }
 .ed-area { resize: vertical; line-height: 1.5; font-family: inherit; }
 @media (max-width: 640px) { .ed-form { grid-template-columns: minmax(0, 1fr); } }
+.ed-details { max-width: 860px; padding-top: 8px; }

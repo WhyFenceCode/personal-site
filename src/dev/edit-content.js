@@ -1,17 +1,24 @@
-// /<lang>/edit/content: the Markdown and settings editor. Reads and writes through /edit/api (edit-plugin.mjs,
+// /<lang>/edit/content and /<lang>/edit/legal: the Markdown and settings editor (see ContentEditor.astro). On Legal
+// it lists only the legal pages, and "Details" (the legal block of site.yaml, edit-site.js's legalForm). Reads and writes through /edit/api (edit-plugin.mjs,
 // edit-content.mjs). The file list lives in the sidebar, outside the page's own root, so both are looked up.
 import { el, api, post, lang, register, markSaved, setStatus } from './edit-common.js';
+import { legalForm } from './edit-site.js';
 
 export async function initContent(root) {
   const $ = (s) => document.querySelector(s);
   const text = $('#text');
   let list = { groups: [], files: [], docFolders: [] };
+  const scope = root.dataset.scope; // 'content' | 'legal'
+  const inScope = (x) => (scope === 'legal' ? x.group === 'Legal' : x.group !== 'Legal');
   let current = null, saved = '';
-  const dirty = () => !!current && text.value !== saved;
+  const fileDirty = () => !!current && text.value !== saved;
+  // Legal's "Details" form; it's what shows when no legal page is open.
+  const details = scope === 'legal' ? legalForm($('#details'), () => sync()) : null;
+  const dirty = () => fileDirty() || !!details?.dirty();
   const status = (t, k) => setStatus($('#status'), t, k);
   const sync = () => {
     $('#save').disabled = !dirty();
-    if (current) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
+    if (current || details) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
     words();
   };
   register({ dirty, save });
@@ -19,9 +26,9 @@ export async function initContent(root) {
   /* ---------- The file list, in the sidebar ---------- */
   async function loadList() { list = await (await fetch(api('files'))).json(); renderList(); }
   function renderList() {
-    const f = $('#filter').value.trim().toLowerCase();
+    const f = $('#filter')?.value.trim().toLowerCase() ?? '';
     const groups = list.groups.map((g) => {
-      const files = list.files.filter((x) => x.group === g && (!f || `${x.title} ${x.path}`.toLowerCase().includes(f)));
+      const files = list.files.filter((x) => x.group === g && inScope(x) && (!f || `${x.title} ${x.path}`.toLowerCase().includes(f)));
       if (!files.length) return null;
       return el('div', { className: 'ed-group' },
         el('p', { className: 'mono ed-group-name' }, el('span', { textContent: g }), el('span', { className: 'muted', textContent: String(files.length) })),
@@ -33,15 +40,21 @@ export async function initContent(root) {
           x.draft && el('span', { className: 'ed-tag', textContent: 'draft' }),
           x.date && g === 'Blog' && el('span', { className: 'd', textContent: x.date.slice(0, 7) }))))));
     }).filter(Boolean);
+    if (details) groups.unshift(el('div', { className: 'ed-group' },
+      el('p', { className: 'mono ed-group-name' }, el('span', { textContent: 'Site settings' })),
+      el('ul', {}, el('li', {}, el('a', {
+        href: '#details', title: 'The legal block of src/config/site.yaml', ...(!current && { ariaCurrent: 'page' }),
+        onclick: (e) => { e.preventDefault(); showDetails(); },
+      }, el('span', { className: 't', textContent: 'Details' }), el('span', { className: 'd', textContent: 'owner, host, dates' }))))));
     $('#files').replaceChildren(...(groups.length ? groups : [el('p', { className: 'ed-hint', textContent: 'No files match.' })]));
-    const counts = list.groups.map((g) => [g, list.files.filter((x) => x.group === g).length]).filter(([, n]) => n);
-    $('#stats').textContent = counts.map(([g, n]) => `${n} ${g.toLowerCase()}`).join(' · ');
+    const counts = list.groups.map((g) => [g, list.files.filter((x) => x.group === g && inScope(x)).length]).filter(([, n]) => n);
+    if ($('#stats')) $('#stats').textContent = counts.map(([g, n]) => `${n} ${g.toLowerCase()}`).join(' · ');
   }
-  $('#filter').oninput = renderList;
+  if ($('#filter')) $('#filter').oninput = renderList;
 
   /* ---------- Open, edit, save ---------- */
   async function open(path, { force = false } = {}) {
-    if (!force && dirty() && !confirm(`Discard your unsaved changes to ${current.path}?`)) return;
+    if (!force && fileDirty() && !confirm(`Discard your unsaved changes to ${current.path}?`)) return;
     const res = await fetch(api('file', { path }));
     const out = await res.json();
     if (!res.ok) { status(out.error, 'err'); return; }
@@ -52,6 +65,7 @@ export async function initContent(root) {
     $('#path').textContent = out.path; $('#path').title = out.path;
     const md = out.path.endsWith('.md');
     $('#image-btn').disabled = !md;
+    $('#image-btn').hidden = $('#preview-btn').hidden = false;
     $('#md-tools').hidden = !md;
     text.spellcheck = md;
     history.replaceState(history.state, '', `#${out.path}`);
@@ -67,9 +81,24 @@ export async function initContent(root) {
     }, 60);
   }
   text.oninput = sync;
+  /** Legal's Details: the site.yaml form in the editor's place. Unsaved details stay unsaved while a page is open. */
+  function showDetails({ force = false } = {}) {
+    if (!force && fileDirty() && !confirm(`Discard your unsaved changes to ${current.path}?`)) return;
+    current = null; saved = ''; text.value = '';
+    $('#split').hidden = true; $('#blank').hidden = false;
+    $('#path').textContent = 'src/config/site.yaml · legal'; $('#path').title = '';
+    $('#image-btn').hidden = $('#preview-btn').hidden = true; // nothing to add an image to or preview
+    history.replaceState(history.state, '', '#details');
+    renderList(); sync();
+  }
   async function save() {
     if (!dirty()) return;
     $('#save').disabled = true; status('Saving…');
+    if (details?.dirty()) {
+      const r = await details.save();
+      if (!r.ok) { status(`Details not saved: ${r.error}`, 'err'); $('#save').disabled = false; return; }
+      if (!fileDirty()) { sync(); status('Saved the details to site.yaml', 'ok'); return; }
+    }
     const value = text.value;
     markSaved();
     // The dev server reloads the preview by itself after a change; nudge it only if that hasn't happened.
@@ -180,6 +209,8 @@ export async function initContent(root) {
 
   /* ---------- New files ---------- */
   const dialog = $('#new-dialog'), form = $('#new-form');
+  if (dialog) newFiles(); // only Content makes new files
+  function newFiles() {
   let kind = 'blog', slugTouched = false;
   const slugify = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const KINDS = {
@@ -216,11 +247,18 @@ export async function initContent(root) {
     status(`Created ${r.path}`, 'ok');
   };
 
+  }
+
   /* ---------- Start, and following the address (back/forward, a link to #<file>) ---------- */
-  await loadList();
+  await Promise.all([loadList(), details?.load()]);
   const fromHash = () => decodeURIComponent(location.hash.slice(1));
-  if (fromHash()) open(fromHash(), { force: true });
-  const onHash = () => { if (fromHash() && fromHash() !== current?.path) open(fromHash()); };
+  const isFile = (h) => h && h !== 'details';
+  if (isFile(fromHash())) open(fromHash(), { force: true });
+  else if (details) showDetails({ force: true });
+  const onHash = () => {
+    if (isFile(fromHash())) { if (fromHash() !== current?.path) open(fromHash()); }
+    else if (details && current) showDetails();
+  };
   addEventListener('hashchange', onHash);
   document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', onHash), { once: true });
 }

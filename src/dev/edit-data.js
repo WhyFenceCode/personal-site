@@ -1,4 +1,4 @@
-// /<lang>/edit: books, Strava, listening, places, and the accent colour and legal details in site.yaml. Reads and writes through /edit/api (src/dev/edit-plugin.mjs).
+// /<lang>/edit: books, Strava, listening and places. Reads and writes through /edit/api (src/dev/edit-plugin.mjs).
 import { el, api, post, register, markSaved, setStatus, monthNow, today, monthLabel } from './edit-common.js';
 
 export async function initData(root) {
@@ -172,60 +172,10 @@ export async function initData(root) {
     else jsonMsg(r.error, 'err');
   };
 
-  /* ---------- Colour and legal (site.yaml) ---------- */
-  const html = document.documentElement;
-  // While picking, this page itself wears the colour; leaving the page puts the saved one back.
-  const showAccent = (c) => html.style.setProperty('--accent', c);
-  document.addEventListener('astro:before-swap', () => html.style.removeProperty('--accent'), { once: true });
-  const HEX = /^#[0-9a-f]{6}$/i;
-  // WCAG contrast against the paper (--bg). Non-text marks like focus rings and underlines want 3:1.
-  const lum = (hex) => { const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255).map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
-  const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
-  const paper = () => { const v = getComputedStyle(html).getPropertyValue('--bg').trim(); return HEX.test(v) ? v : '#E6E6E6'; };
-  function setAccent(c, { from } = {}) {
-    const site = data.site;
-    c = c.toUpperCase();
-    site.accent = c;
-    if (from !== 'picker') $('#accent').value = c.toLowerCase();
-    if (from !== 'hex') $('#accent-hex').value = c;
-    showAccent(c);
-    $('#accent-reset').hidden = c === savedAccent;
-    for (const b of document.querySelectorAll('.ed-preset')) b.setAttribute('aria-pressed', String(b.dataset.color.toUpperCase() === c));
-    const r = contrast(c, paper());
-    setStatus($('#accent-contrast'), r < 3 ? `${r.toFixed(1)}:1 on the grey: focus rings and markers will be hard to see (aim for 3:1)` : `${r.toFixed(1)}:1 contrast on the grey`, r < 3 ? 'err' : '');
-    count('site', c);
-  }
-  let savedAccent = '';
-  function renderSite() {
-    const { accent, legal } = data.site;
-    savedAccent = accent.toUpperCase();
-    setAccent(accent);
-    $('#legal-owner').value = legal.owner; $('#legal-jurisdiction').value = legal.jurisdiction;
-    $('#legal-hosting').value = legal.hosting; $('#legal-updated').value = legal.updated;
-    $('#legal-address').value = legal.address.join('\n'); $('#legal-imprint').checked = legal.imprint;
-  }
-  $('#accent').oninput = (e) => { setAccent(e.target.value, { from: 'picker' }); changed('site'); };
-  $('#accent-hex').oninput = (e) => {
-    let v = e.target.value.trim();
-    if (v && !v.startsWith('#')) v = `#${v}`;
-    if (HEX.test(v)) { setAccent(v, { from: 'hex' }); changed('site'); }
-  };
-  $('#accent-hex').onblur = (e) => { if (!HEX.test(e.target.value.trim().replace(/^(?!#)/, '#'))) e.target.value = data.site.accent; };
-  $('#accent-reset').onclick = () => { setAccent(savedAccent); changed('site'); };
-  for (const b of document.querySelectorAll('.ed-preset')) b.onclick = () => { setAccent(b.dataset.color); changed('site'); };
-  const legalField = (id, key, get = (e) => e.target.value) => { $(id).oninput = $(id).onchange = (e) => { data.site.legal[key] = get(e); changed('site'); }; };
-  legalField('#legal-owner', 'owner');
-  legalField('#legal-jurisdiction', 'jurisdiction');
-  legalField('#legal-hosting', 'hosting');
-  legalField('#legal-updated', 'updated');
-  legalField('#legal-address', 'address', (e) => e.target.value.split('\n'));
-  legalField('#legal-imprint', 'imprint', (e) => e.target.checked);
-  $('#legal-today').onclick = () => { $('#legal-updated').value = data.site.legal.updated = today(); changed('site'); };
-
   /* ---------- Load and save ---------- */
   async function load() {
     data = await (await fetch(api(''))).json();
-    renderReading(); renderListening(); renderPlaces(); renderTraining(); renderSite();
+    renderReading(); renderListening(); renderPlaces(); renderTraining();
     status('Everything is saved');
   }
   async function save() {

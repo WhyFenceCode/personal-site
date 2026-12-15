@@ -10,7 +10,7 @@ pnpm dev
 then open <http://localhost:4321/en/edit/> (or just `/edit`), or **Edit (dev only)** at the top of the docs
 sidebar. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no `/edit`.
 
-It has two pages, linked at the top of its sidebar.
+It has four pages, linked at the top of its sidebar: **Data**, **Content**, **Legal** and **Style**.
 
 ## Data
 Forms for the hand-kept lists, so you don't have to remember each file's format.
@@ -21,14 +21,13 @@ Forms for the hand-kept lists, so you don't have to remember each file's format.
 | Strava | Drop the export `.zip` (or its `activities.csv`) and it runs `pnpm strava:import` on it; add a single activity by hand; or edit the JSON directly | `src/data/training.json` |
 | Listening | The song on repeat and the most-played artists. Saving sets `updated` to this month | `src/config/activities.yaml` |
 | Places | Add, reorder and remove places | `src/data/places.txt` |
-| Colour and legal | The accent colour (a picker, a hex field and suggestions, with its contrast against the grey and a preview: the editor wears it as you pick), and the `legal:` details the legal pages fill in: owner, jurisdiction, host, mailing address, last updated, imprint on or off | `src/config/site.yaml` |
 
 Press **Save changes** in the bar that slides up (or Ctrl/⌘+S). The Strava parts save on their own: the import
 as soon as you drop the file, an added activity when you press **Add**, and the JSON with **Save JSON**.
 
 ## Content
-Every Markdown and settings file the site is made from, grouped in the sidebar: blog posts (drafts marked),
-projects, resume entries, pages and legal, the docs, and the YAML settings in `src/config`. Pick one and it opens
+Every Markdown and settings file the site is made from (except the legal pages, which have their own page),
+grouped in the sidebar: blog posts (drafts marked), projects, resume entries, pages, the docs, and the YAML settings in `src/config`. Pick one and it opens
 beside a live preview of its page, which reloads when you save.
 
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
@@ -45,6 +44,18 @@ beside a live preview of its page, which reloads when you save.
 - **Preview** hides or shows the page; **Open ↗** opens it in its own tab. Settings files preview the home page.
 - Deleting or renaming a file isn't done here: do that in your code editor.
 
+## Legal
+The same editor, for the legal pages only (privacy, cookies, accessibility, imprint), with **Details** at the top
+of the list: the `legal:` block of `src/config/site.yaml` that those pages fill in (owner, jurisdiction, host,
+mailing address, last updated, and whether to show an imprint). One Save writes whatever has changed: the
+details, the open page, or both.
+
+## Style
+The accent colour (`theme.accent` in `site.yaml`): a picker, a hex field and suggestions that all stand out
+enough on the grey, with its contrast and a preview. The editor wears the colour as you pick; the site changes
+when you save. The comment after it (`# soft blue-violet`) is dropped when you save a different colour, since it
+would no longer be true. The other lines of `site.yaml` and their comments stay as they are.
+
 ## Good to know
 - **Publishing:** the editor only changes files in your project. Commit and push them as usual.
 - **Unsaved changes are guarded:** closing the tab or following a link asks first, and switching files too.
@@ -53,9 +64,6 @@ beside a live preview of its page, which reloads when you save.
 - **Your comments stay.** The comment block at the top of `reading.txt` and `places.txt` is kept; the lines
   below it are rewritten from the form (finished books sorted newest first). In `activities.yaml` only the
   three listening lines change. Files keep their line endings.
-- **The accent's comment** (`# soft blue-violet`) is dropped when you save a different colour, since it would no
-  longer be true. The other lines of `site.yaml` and their comments stay as they are.
-- **The legal pages' text** is Markdown, on the Content page under Legal; the Colour and legal form links each one.
 - **Pinned places** (`@lat,lng`) are kept, and shown in the note field's placeholder.
 - **Adding an activity by hand** puts its km on its week's total (weeks start on Monday) and updates the
   last activity, and the longest if it's longer than the current one within the 26 weeks the graph shows.
@@ -69,10 +77,11 @@ beside a live preview of its page, which reloads when you save.
   listed above (no `..`, nothing outside `src/content`, `docs`, `README.md`, `src/config` and the data files).
 
 ## How it's built
-- `src/dev/pages/data.astro` and `content.astro`: the two pages. They're not in `src/pages`: the `devEditor()`
+- `src/dev/pages/`: the four pages (`data`, `content`, `legal`, `style`); Content and Legal are both
+  `src/dev/ContentEditor.astro`. They're not in `src/pages`: the `devEditor()`
   integration in `astro.config.mjs` adds them as routes under `astro dev` only, so a build never sees them.
 - `src/dev/EditShell.astro` and `edit.css`: the frame (the site's header, a docs-style title and sidebar) and the
   editor's styles, made from the docs page's parts.
-- `src/dev/edit-data.js`, `edit-content.js`, `edit-common.js`: what runs in the browser.
+- `src/dev/edit-data.js`, `edit-content.js`, `edit-site.js`, `edit-common.js`: what runs in the browser.
 - `src/dev/edit-plugin.mjs` (with `edit-content.mjs`): that integration, and the server side it adds under
   `astro dev`: a Vite plugin that answers `/edit/api/…` and does the reading and writing.

@@ -1,0 +1,105 @@
+---
+/* The Markdown editor with the real page beside it, shared by two editor pages:
+     scope "content"  /<lang>/edit/content  posts, projects, resume, pages, docs, settings (everything but legal)
+     scope "legal"    /<lang>/edit/legal    the legal pages, plus "Details": the legal block of site.yaml
+   The files it may touch are listed in src/dev/edit-content.mjs; the script is src/dev/edit-content.js. */
+import EditShell from './EditShell.astro';
+import type { Lang } from '../lib/i18n';
+
+interface Props { lang: Lang; scope: 'content' | 'legal' }
+const { lang, scope } = Astro.props;
+---
+<EditShell lang={lang} current={scope} title={scope === 'legal' ? 'Legal' : 'Content'}>
+  {scope === 'content' && <div slot="nav" class="ed-nav-tools">
+    <button type="button" class="ed-chip solid" data-new="blog" style="justify-content:center" title="A new post, project or docs page">+ New</button>
+    <input id="filter" class="ed-in" type="search" placeholder="Filter files" aria-label="Filter files">
+  </div>}
+  <div slot="nav" id="files" class="ed-nav-files"></div>
+
+  <div class="ed-content" id="ed-content" data-scope={scope}>
+    <div class="ed-toolbar">
+      <span class="mono muted path" id="path">Pick a file</span>
+      <span class="mono" id="status" role="status" style="text-transform:none;letter-spacing:.04em"></span>
+      <div class="ed-chips">
+        <button type="button" class="ed-chip" id="image-btn" disabled title="Add an image next to this file and put it at the cursor. You can also drop one on the editor.">Image…</button>
+        <input type="file" id="image-file" accept="image/*" hidden>
+        <button type="button" class="ed-chip" id="preview-btn" aria-pressed="true" title="Show the page beside the editor">Preview</button>
+      </div>
+      <button type="button" class="btn ed-btn" id="save" disabled title="Ctrl/⌘+S">Save</button>
+    </div>
+
+    {scope === 'legal' ? (
+      <div class="ed-details" id="blank">
+        <h2 class="ed-title">Details</h2>
+        <section class="ed-sec" id="details">
+          <p class="ed-hint">The site fills these into the privacy, cookie and accessibility pages.</p>
+          <div class="ed-form">
+            <label class="ed-field"><span class="mono">Owner</span><input class="ed-in" id="legal-owner" placeholder="Your name" autocomplete="off"></label>
+            <label class="ed-field"><span class="mono">Jurisdiction</span><input class="ed-in" id="legal-jurisdiction" placeholder="Canada" autocomplete="off"></label>
+            <label class="ed-field"><span class="mono">Hosting</span><input class="ed-in" id="legal-hosting" placeholder="Cloudflare, Inc." autocomplete="off"></label>
+            <div class="ed-field"><label class="mono" for="legal-updated">Last updated</label>
+              <div class="ed-inline"><input class="ed-in" type="date" id="legal-updated"><button type="button" class="ed-chip" id="legal-today">Today</button></div></div>
+            <label class="ed-field ed-wide"><span class="mono">Mailing address <small>one line each · empty = email is the contact</small></span>
+              <textarea class="ed-in ed-area" id="legal-address" rows="3" placeholder="Street 1&#10;City, Province&#10;Postal code"></textarea></label>
+            <label class="ed-check ed-wide"><input type="checkbox" id="legal-imprint"> Show an imprint (Impressum): only required for sites run from Germany or Austria</label>
+          </div>
+        </section>
+      </div>
+    ) : (
+    <div class="ed-blank" id="blank">
+      <p class="ed-title">Pick a file</p>
+      <p class="ed-hint">Choose a post, project, doc or settings file on the left, or start something new.</p>
+      <div class="ed-chips" style="justify-content:center">
+        <button type="button" class="ed-chip solid" data-new="blog">+ New post</button>
+        <button type="button" class="ed-chip" data-new="project">+ New project</button>
+        <button type="button" class="ed-chip" data-new="doc">+ New doc</button>
+      </div>
+      <p class="mono muted ed-stats" id="stats" style="text-transform:none;letter-spacing:.04em"></p>
+    </div>
+    )}
+
+    <div class="ed-split" id="split" hidden>
+      <div class="ed-pane" id="editor-pane">
+        <div class="ed-pane-bar">
+          <span class="mono muted" id="words"></span>
+          <span class="ed-chips" id="md-tools">
+            <button type="button" class="ed-icon" data-md="**" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
+            <button type="button" class="ed-icon" data-md="_" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
+            <button type="button" class="ed-icon" data-md="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
+            <button type="button" class="ed-icon" data-md="h2" title="Heading" aria-label="Heading">H</button>
+          </span>
+        </div>
+        <textarea class="ed-text" id="text" spellcheck="true" aria-label="File contents"></textarea>
+      </div>
+      <div class="ed-pane ed-preview">
+        <div class="ed-pane-bar">
+          <span class="mono muted" id="preview-url"></span>
+          <button type="button" class="ed-icon" id="reload" title="Reload the preview" aria-label="Reload the preview">↻</button>
+          <a class="ed-chip" id="open" target="_blank" rel="noopener">Open ↗</a>
+        </div>
+        <iframe id="preview" name="edit-preview" title="Page preview"></iframe>
+      </div>
+    </div>
+  </div>
+
+  {scope === 'content' && <dialog class="ed-dialog" id="new-dialog" aria-labelledby="new-title">
+    <form id="new-form">
+      <h2 class="ed-title" style="margin:0" id="new-title">New post</h2>
+      <div class="ed-chips" role="radiogroup" aria-label="What to make">
+        <button type="button" class="ed-chip" role="radio" data-kind="blog">Post</button>
+        <button type="button" class="ed-chip" role="radio" data-kind="project">Project</button>
+        <button type="button" class="ed-chip" role="radio" data-kind="doc">Doc</button>
+      </div>
+      <label><span class="mono">Title</span><input class="ed-in" type="text" name="title" required autocomplete="off"></label>
+      <label><span class="mono">Slug <span class="muted" id="slug-hint" style="text-transform:none;letter-spacing:.04em"></span></span><input class="ed-in mono" type="text" name="slug" required pattern="[a-z0-9]+(-[a-z0-9]+)*" autocomplete="off"></label>
+      <label id="folder-field"><span class="mono">Docs folder</span><select class="ed-in" name="folder"></select></label>
+      <p class="mono ed-err" id="new-error" style="margin:0;text-transform:none;letter-spacing:.04em"></p>
+      <div class="ed-chips" style="justify-content:end"><button type="button" class="ed-chip" id="new-cancel">Cancel</button><button class="btn ed-btn">Create</button></div>
+    </form>
+  </dialog>}
+</EditShell>
+
+<script>
+  import { initContent } from './edit-content.js';
+  document.addEventListener('astro:page-load', () => { const root = document.getElementById('ed-content'); if (root) initContent(root); });
+</script>
