@@ -21,8 +21,9 @@ import { analyticsScript } from '../lib/analytics';
 import { languages, t, switchPath, type Lang } from '../lib/i18n';
 
 /* canonical: the page's real address when it's shown at another one too (/blog/newest shows the latest post). */
-interface Props { lang: Lang; title?: string; description?: string; page?: string; noindex?: boolean; canonical?: string; ogType?: 'website' | 'article' }
-const { lang, title, description, page = '', noindex = false, ogType = 'website' } = Astro.props;
+// intro: false skips the opening animation on this page (the dev-only editor, which you reload while working).
+interface Props { lang: Lang; title?: string; description?: string; page?: string; noindex?: boolean; canonical?: string; ogType?: 'website' | 'article'; intro?: boolean }
+const { lang, title, description, page = '', noindex = false, ogType = 'website', intro = true } = Astro.props;
 const fullTitle = `${site.name} | ${title ?? t(lang, 'nav.home')}`;
 const desc = description ?? t(lang, 'meta.description');
 const analytics = analyticsScript();
@@ -32,7 +33,7 @@ const portraitOk = site.portrait.enabled && existsSync(`public${site.portrait.sr
 const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.site ?? site.url).href;
 ---
 <!doctype html>
-<html lang={lang} data-page={page} data-numbers={site.typography.numbers} data-headings={site.typography.headings} data-echo={String(site.theme.headingEcho)}>
+<html lang={lang} data-page={page} data-intro={intro ? undefined : 'off'} data-numbers={site.typography.numbers} data-headings={site.typography.headings} data-echo={String(site.theme.headingEcho)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -60,11 +61,12 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
     <script is:inline>
       // Decide before first paint. The intro plays on every fresh open of the site (a new tab, a typed URL, a
       // reload), but not when moving between pages inside it; reduced motion skips it. The flag lives on
-      // window, which survives in-site navigation but not a fresh load.
+      // window, which survives in-site navigation but not a fresh load. The dev-only editor's preview frame
+      // (src/dev/edit-content.html, named "edit-preview") reloads on every save, so it never plays there.
       try {
         var d = document.documentElement;
         if (localStorage.getItem('site.motion') === 'off') d.classList.add('no-motion');
-        if (!window.__siteOpened) {
+        if (!window.__siteOpened && window.name !== 'edit-preview' && d.dataset.intro !== 'off') {
           window.__siteOpened = true;
           localStorage.removeItem('site.banner'); sessionStorage.removeItem('site.seen'); // no longer used
           if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !d.classList.contains('no-motion')) d.classList.add('intro');

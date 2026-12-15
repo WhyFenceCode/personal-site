@@ -1,35 +1,73 @@
 # The edit page
 
-A form for the data you keep by hand, so you don't have to remember each file's format. It only exists
-while the dev server runs:
+An editor for the site, built into the site: forms for the data you keep by hand, and a Markdown editor with
+the real page beside it. It only exists while the dev server runs:
 
 ```bash
 pnpm dev
 ```
 
-then open <http://localhost:4321/edit>. It isn't part of the built site: nothing of it is in `dist/`, and the
-live site has no `/edit`.
+then open <http://localhost:4321/en/edit/> (or just `/edit`), or **Edit (dev only)** at the top of the docs
+sidebar. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no `/edit`.
 
-## What it edits
+It has two pages, linked at the top of its sidebar.
+
+## Data
+Forms for the hand-kept lists, so you don't have to remember each file's format.
 
 | Part | What you can do | Writes to |
 | --- | --- | --- |
 | Reading | Update the page you're on; **Finished it** moves the current book to Finished with this month; **Start** a book from the pile; add, reorder and remove books | `src/data/reading.txt` |
-| Strava | Drop the export `.zip` (or its `activities.csv`) and it runs `pnpm strava:import` on it | `src/data/training.json` |
+| Strava | Drop the export `.zip` (or its `activities.csv`) and it runs `pnpm strava:import` on it; add a single activity by hand; or edit the JSON directly | `src/data/training.json` |
 | Listening | The song on repeat and the most-played artists. Saving sets `updated` to this month | `src/config/activities.yaml` |
 | Places | Add, reorder and remove places | `src/data/places.txt` |
 
-Press **Save changes** (or Ctrl/⌘+S) to write the files; the Strava import writes as soon as you drop the file.
-The site in your other tab reloads on its own when a file changes.
+Press **Save changes** in the bar that slides up (or Ctrl/⌘+S). The Strava parts save on their own: the import
+as soon as you drop the file, an added activity when you press **Add**, and the JSON with **Save JSON**.
+
+## Content
+Every Markdown and settings file the site is made from, grouped in the sidebar: blog posts (drafts marked),
+projects, resume entries, pages and legal, the docs, and the YAML settings in `src/config`. Pick one and it opens
+beside a live preview of its page, which reloads when you save.
+
+- **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
+- **New:** **+ New** makes a blog post (as a draft, in its own folder so images can sit beside it), a project
+  or a docs page from a template, and opens it. The slug is filled in from the title.
+- **Images:** **Image…**, drag one onto the editor, or paste one. It's saved next to the file (in the post's
+  folder, or an `images/` folder beside a project) and a Markdown image goes on the line after the cursor; write
+  what it shows in the `[brackets]`. A name that's taken gets `-2`, `-3`… rather than replacing a file.
+- **Writing:** Ctrl/⌘+B bold, Ctrl/⌘+I italic, Ctrl/⌘+K link, and the H button for a heading. Tab indents
+  (Esc then Tab moves on). The bar over the editor counts words and reading time.
+- **Mistakes are caught:** a save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
+  the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
+- **Preview** hides or shows the page; **Open ↗** opens it in its own tab. Settings files preview the home page.
+- Deleting or renaming a file isn't done here: do that in your code editor.
 
 ## Good to know
-- **Publishing:** the page only changes files in your project. Commit and push them as usual.
+- **Publishing:** the editor only changes files in your project. Commit and push them as usual.
+- **Unsaved changes are guarded:** closing the tab or following a link asks first, and switching files too.
+  While you have unsaved changes the page won't reload itself when files change; with none, it does, so edits
+  you make elsewhere (in your code editor, a `git pull`) show up and never get saved over.
 - **Your comments stay.** The comment block at the top of `reading.txt` and `places.txt` is kept; the lines
   below it are rewritten from the form (finished books sorted newest first). In `activities.yaml` only the
-  three listening lines change.
+  three listening lines change. Files keep their line endings.
 - **Pinned places** (`@lat,lng`) are kept, and shown in the note field's placeholder.
+- **Adding an activity by hand** puts its km on its week's total (weeks start on Monday) and updates the
+  last activity, and the longest if it's longer than the current one within the 26 weeks the graph shows.
+  The "From my Strava export" date doesn't change. There's no undo button: take it back out in the JSON.
+- **Editing the JSON** is checked before it's written: every key in `weeks` must be a Monday with a number of km,
+  and `longest` needs `km`, `date` and `type`. A mistake is shown under the editor and the file stays as it was.
+- **A new import replaces `training.json`**, so activities added by hand that aren't in the export are lost.
 - **The Strava export** is uploaded to a temporary file, imported, and deleted. It never lands in the project.
-- **Only this page can save.** The dev server only listens on your own computer, and it refuses saves sent
-  from any other website open in your browser.
-- The code is `src/dev/edit-plugin.mjs` (the server side, a Vite plugin that runs only under `astro dev`)
-  and `src/dev/edit.html` (the page).
+- **Only the editor can save, and only those files.** The dev server only listens on your own computer, it
+  refuses saves sent from any other website open in your browser, and it reads and writes nothing but the files
+  listed above (no `..`, nothing outside `src/content`, `docs`, `README.md`, `src/config` and the data files).
+
+## How it's built
+- `src/dev/pages/data.astro` and `content.astro`: the two pages. They're not in `src/pages`: the `devEditor()`
+  integration in `astro.config.mjs` adds them as routes under `astro dev` only, so a build never sees them.
+- `src/dev/EditShell.astro` and `edit.css`: the frame (the site's header, a docs-style title and sidebar) and the
+  editor's styles, made from the docs page's parts.
+- `src/dev/edit-data.js`, `edit-content.js`, `edit-common.js`: what runs in the browser.
+- `src/dev/edit-plugin.mjs` (with `edit-content.mjs`): that integration, and the server side it adds under
+  `astro dev`: a Vite plugin that answers `/edit/api/…` and does the reading and writing.

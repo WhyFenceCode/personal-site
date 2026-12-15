@@ -1,0 +1,165 @@
+/**
+ * The server side of /edit/content: list, read and save the site's Markdown and config files, start new ones from
+ * a template, and put images next to a post. Used by edit-plugin.mjs, so like it this only runs under `pnpm dev`.
+ *
+ * Only these files can be read or written (anything else is refused, and ".." never gets through):
+ *   src/content/<collection>/<lang>/…/*.md   blog posts, projects, experience, education, pages, legal
+ *   docs/**\/*.md and README.md              the docs
+ *   src/config/*.yaml                         the site's settings
+ */
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync, createWriteStream, rmSync } from 'node:fs';
+import { dirname, join, posix } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parse } from 'yaml';
+
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+const abs = (rel) => join(ROOT, rel);
+const read = (rel) => readFileSync(abs(rel), 'utf8');
+
+/** Writes text with the line endings the file already uses, so a save from the browser doesn't touch every line. */
+export function writeKeepingEndings(path, text) {
+  const crlf = existsSync(path) && readFileSync(path, 'utf8').includes('\r\n');
+  writeFileSync(path, crlf ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'));
+}
+
+const EDITABLE = [/^src\/content\/[a-z-]+\/[a-z]{2}\/[\w./-]+\.md$/, /^docs\/[\w./-]+\.md$/, /^README\.md$/, /^src\/config\/[\w-]+\.yaml$/];
+/** A project-relative path, cleaned up, or an error if it isn't one of the editable files. */
+function editable(rel) {
+  const p = posix.normalize(String(rel ?? '').replace(/\\/g, '/'));
+  if (p.startsWith('/') || p.split('/').includes('..') || !EDITABLE.some((r) => r.test(p))) throw new Error(`Not an editable file: ${rel}`);
+  return p;
+}
+
+const walk = (dir) => (existsSync(abs(dir)) ? readdirSync(abs(dir), { recursive: true }).map((f) => `${dir}/${String(f).replace(/\\/g, '/')}`) : []);
+
+/** Where a file shows up on the site, for the preview beside the editor. */
+function urlOf(p, lang) {
+  let m;
+  if ((m = p.match(/^src\/content\/blog\/([a-z]{2})\/(.+?)(\/index)?\.md$/))) return `/${m[1]}/blog/${m[2].toLowerCase()}/`;
+  if ((m = p.match(/^src\/content\/projects\/([a-z]{2})\/(.+)\.md$/))) return `/${m[1]}/projects/${m[2]}/`;
+  if ((m = p.match(/^src\/content\/(experience|education)\/([a-z]{2})\//))) return `/${m[2]}/resume/`;
+  if ((m = p.match(/^src\/content\/legal\/([a-z]{2})\/(.+)\.md$/))) return `/${m[1]}/legal/${m[2]}/`;
+  if ((m = p.match(/^src\/content\/pages\/([a-z]{2})\/(.+)\.md$/))) return `/${m[1]}/${m[2]}/`;
+  if (p === 'README.md') return `/${lang}/docs/overview/`;
+  if (p === 'docs/README.md') return `/${lang}/docs/`;
+  if ((m = p.match(/^docs\/(.+)\.md$/))) return `/${lang}/docs/${m[1].toLowerCase()}/`;
+  if (p === 'src/config/resume.yaml') return `/${lang}/resume/`;
+  if (p.startsWith('src/config/')) return `/${lang}/`;
+  return null;
+}
+
+/** A readable name: the frontmatter title, else the first "# Heading", else the file name. */
+function titleOf(p, text) {
+  if (p.endsWith('.yaml')) return posix.basename(p); // a "# …" line in YAML is a comment, not a heading
+  const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+  const t = fm?.[1].match(/^(?:title|company):\s*["']?(.+?)["']?\s*$/m)?.[1] ?? text.match(/^#\s+(.+)$/m)?.[1];
+  return t?.trim() || posix.basename(p.replace(/\/index\.md$/, ''), '.md');
+}
+
+const GROUPS = [
+  ['Blog', /^src\/content\/blog\//], ['Projects', /^src\/content\/projects\//],
+  ['Resume', /^src\/content\/(experience|education)\//], ['Pages and legal', /^src\/content\/(pages|legal)\//],
+  ['Docs', /^(docs\/|README\.md$)/], ['Settings', /^src\/config\//],
+];
+
+export function listFiles(lang) {
+  const paths = [...walk('src/content'), ...walk('docs'), 'README.md', ...walk('src/config')]
+    .filter((p) => EDITABLE.some((r) => r.test(p)) && existsSync(abs(p)) && statSync(abs(p)).isFile());
+  const files = paths.map((p) => {
+    const text = read(p);
+    const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? '';
+    return {
+      path: p, title: titleOf(p, text), url: urlOf(p, lang),
+      group: GROUPS.find(([, r]) => r.test(p))?.[0] ?? 'Other',
+      draft: /^draft:\s*true\s*$/m.test(fm),
+      date: fm.match(/^(?:date|start|end|year):\s*["']?([\d-]+)/m)?.[1] ?? null,
+    };
+  });
+  // Newest first where there's a date (blog), otherwise by path.
+  files.sort((a, b) => (a.group === b.group && a.date && b.date && a.date !== b.date ? (a.date < b.date ? 1 : -1) : a.path < b.path ? -1 : 1));
+  return { groups: GROUPS.map(([g]) => g), files, docFolders: [...new Set(walk('docs').filter((p) => statSync(abs(p)).isDirectory()).map((p) => p.slice('docs/'.length)))].sort() };
+}
+
+export function readFile(rel, lang) {
+  const p = editable(rel);
+  if (!existsSync(abs(p))) throw new Error(`No such file: ${p}`);
+  return { path: p, text: read(p), url: urlOf(p, lang) };
+}
+
+/** Refuses YAML that doesn't parse, so a typo can't leave the dev server (or the build) broken. */
+function checkYaml(p, text) {
+  try {
+    if (p.endsWith('.yaml')) parse(text);
+    else {
+      const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---(\r?\n|$)/);
+      if (text.startsWith('---') && !fm) throw new Error('the frontmatter at the top has no closing ---');
+      if (fm) parse(fm[1]);
+    }
+  } catch (e) {
+    throw new Error(`Not saved: the YAML ${p.endsWith('.yaml') ? '' : 'frontmatter '}has a mistake (${e.message.split('\n')[0]})`);
+  }
+}
+
+export function saveFile({ path, text }) {
+  const p = editable(path);
+  if (!existsSync(abs(p))) throw new Error(`No such file: ${p}. Use New to make one.`);
+  checkYaml(p, String(text));
+  writeKeepingEndings(abs(p), String(text));
+  return { ok: true };
+}
+
+const SLUG = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+const today = () => new Date().toLocaleDateString('sv'); // YYYY-MM-DD, local day
+const q = (s) => JSON.stringify(String(s ?? ''));
+
+/** Starts a new blog post, project or doc from a template and returns where it went. */
+export function newFile({ kind, title, slug, lang, folder }) {
+  if (!SLUG.test(slug ?? '')) throw new Error('The slug can only have lowercase letters, numbers and dashes, like "my-new-post".');
+  if (!/^[a-z]{2}$/.test(lang ?? '')) throw new Error('Unknown language.');
+  title = String(title ?? '').trim() || slug;
+  let p, text;
+  if (kind === 'blog') {
+    p = `src/content/blog/${lang}/${slug}/index.md`;
+    text = `---\ntitle: ${q(title)}\ndate: ${today()}\nsummary: ""\ntags: []\ndraft: true\n---\n\nStart writing here.\n`;
+    if (existsSync(abs(`src/content/blog/${lang}/${slug}.md`))) throw new Error(`There's already a post called "${slug}".`);
+  } else if (kind === 'project') {
+    p = `src/content/projects/${lang}/${slug}.md`;
+    text = `---\ntitle: ${q(title)}\nyear: ${new Date().getFullYear()}\nkind: ""\ncategory: ""\nrole: ""\nsummary: ""\nstack: []\n---\n\n## The project\n`;
+  } else if (kind === 'doc') {
+    const f = String(folder ?? '').replace(/^\/+|\/+$/g, '');
+    if (f && !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(f)) throw new Error('The docs folder can only have lowercase letters, numbers and dashes.');
+    p = `docs/${f ? `${f}/` : ''}${slug}.md`;
+    text = `# ${title}\n\n`;
+  } else throw new Error('Unknown kind.');
+  editable(p);
+  if (existsSync(abs(p))) throw new Error(`${p} already exists.`);
+  mkdirSync(dirname(abs(p)), { recursive: true });
+  writeFileSync(abs(p), text);
+  return { path: p };
+}
+
+const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
+/**
+ * Saves an uploaded image beside a Markdown file: in the post's own folder for a <slug>/index.md post, otherwise in
+ * an images/ folder next to the file (as the projects do). Returns the relative path to write in the Markdown.
+ */
+export function uploadImage(req, rel, name) {
+  const p = editable(rel);
+  if (!p.endsWith('.md')) throw new Error('Images go with Markdown files.');
+  const file = String(name ?? '').toLowerCase().replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '');
+  if (!IMAGE.test(file)) throw new Error('Only images: .png, .jpg, .gif, .webp, .avif or .svg.');
+  const sub = p.endsWith('/index.md') ? '' : 'images/';
+  const dir = join(dirname(abs(p)), sub);
+  mkdirSync(dir, { recursive: true });
+  // Never overwrite: photo.jpg, photo-2.jpg, photo-3.jpg…
+  let out = file;
+  for (let i = 2; existsSync(join(dir, out)); i++) out = file.replace(/(\.\w+)$/, `-${i}$1`);
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const stream = createWriteStream(join(dir, out));
+    req.on('data', (c) => { size += c.length; if (size > 25e6) { req.destroy(); stream.destroy(); rmSync(join(dir, out), { force: true }); reject(new Error('Images can be 25 MB at most.')); } });
+    req.pipe(stream);
+    stream.on('finish', () => resolve({ ref: `./${sub}${out}` }));
+    stream.on('error', reject);
+  });
+}

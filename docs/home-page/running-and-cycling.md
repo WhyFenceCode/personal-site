@@ -31,6 +31,8 @@ into a small summary the site reads when it builds.
    import date.
 4. **Delete the export** afterwards if you like. It isn't needed again, and it was never copied into the project.
 
+Between exports you can add single activities, or edit `training.json` itself, on [the edit page](edit-page.md).
+
 Repeat whenever you want fresher numbers (monthly is plenty). The 26-week window moves with each build, so
 weeks after your last import simply show as zero until the next one.
 

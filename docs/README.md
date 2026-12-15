@@ -19,7 +19,7 @@ repository; push to `main` and the site rebuilds. The same pages are on the site
 | Guide | Block |
 | --- | --- |
 | [Sections and blocks](home-page/sections.md) | The order of the home page, and every block's data source |
-| [The edit page](home-page/edit-page.md) | A form at `localhost:4321/edit` (dev server only) for books, Strava, listening and places |
+| [The edit page](home-page/edit-page.md) | `localhost:4321/edit` (dev server only): forms for books, Strava, listening and places, and a Markdown editor with live preview for posts, projects, docs and settings |
 | [Programming](home-page/programming.md) | The GitHub commit calendar |
 | [Reading](home-page/reading.md) | Books, from a text file |
 | [Listening](home-page/listening.md) | The record and top artists |

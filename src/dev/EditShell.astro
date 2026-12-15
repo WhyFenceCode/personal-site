@@ -1,0 +1,35 @@
+---
+/* The frame of the dev-only editor pages (/<lang>/edit and /<lang>/edit/content): the site's header, a page title
+   like the docs', and the docs layout with an editor sidebar in the docs sidebar's place. The pages only exist
+   under `pnpm dev` (their getStaticPaths returns nothing in a build); the saving is done by edit-plugin.mjs.
+   Slots: "nav" adds groups to the sidebar under "Edit"; the default slot is the page. */
+import Base from '../layouts/Base.astro';
+import PageHead from '../components/PageHead.astro';
+import DocsShell from '../components/docs/DocsShell.astro';
+import { href, type Lang } from '../lib/i18n';
+import './edit.css';
+
+interface Props { lang: Lang; current: 'data' | 'content'; title: string }
+const { lang, current, title } = Astro.props;
+const pages = [
+  { id: 'data', label: 'Data', url: href(lang, 'edit'), hint: 'Books, Strava, listening, places' },
+  { id: 'content', label: 'Content', url: href(lang, 'edit/content'), hint: 'Posts, projects, docs, settings' },
+];
+---
+<Base lang={lang} page="edit" title={`Edit: ${title}`} description="The dev-only editor." noindex intro={false}>
+  <div class="wrap">
+    <PageHead title="Edit" metaLeft="Dev server only" metaRight={title} compact>
+      <p class="mono muted ed-note">Saving writes the files in your project; commit and push to publish. Not part of the built site. How it works: <a class="link" href={href(lang, 'docs/home-page/edit-page')}>the docs</a>.</p>
+    </PageHead>
+  </div>
+  <DocsShell lang={lang} current="">
+    <nav slot="nav" class="ed-nav" aria-label="Editor">
+      <div class="ed-group">
+        <p class="mono ed-group-name"><span>Edit</span></p>
+        <ul class="ed-pages">{pages.map((p) => <li><a href={p.url} aria-current={p.id === current ? 'page' : undefined} title={p.hint}><span class="t">{p.label}</span><span class="d">{p.hint}</span></a></li>)}</ul>
+      </div>
+      <slot name="nav" />
+    </nav>
+    <slot />
+  </DocsShell>
+</Base>

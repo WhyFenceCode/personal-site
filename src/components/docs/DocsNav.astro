@@ -21,6 +21,8 @@ const groups = folders.map((f) => {
     .sort((a, b) => (f === '' ? START_ORDER.indexOf(a.id) - START_ORDER.indexOf(b.id) : titleOf(a).localeCompare(titleOf(b))));
   const items = pages.map((d) => ({ label: d.id === 'index' ? 'Docs home' : d.id === 'overview' ? 'Repository readme' : titleOf(d), url: urlOf(d.id) }));
   if (f === '') items.push({ label: t(lang, 'nav.brand'), url: href(lang, 'brand') }, { label: 'GitHub profile preview', url: href(lang, 'docs/github-preview') });
+  // The editor only exists under `pnpm dev`, so it's only listed there.
+  if (f === '' && import.meta.env.DEV) items.push({ label: 'Edit (dev only)', url: href(lang, 'edit') });
   return { name: nameOf(f), items };
 }).filter((g) => g.items.length);
 ---

@@ -1,7 +1,8 @@
 ---
 /* The docs layout under a page's title: the docs sidebar on the left, the page on the right. Used by every docs page,
    the brand kit and the GitHub profile preview, so they all share one sidebar.
-   bleed: the right column runs to the screen's edge (for pages made of full-width bands, like the brand kit). */
+   bleed: the right column runs to the screen's edge (for pages made of full-width bands, like the brand kit).
+   A "nav" slot replaces the docs sidebar with another one in the same place (the dev-only editor uses it). */
 import DocsNav from './DocsNav.astro';
 import type { Lang } from '../../lib/i18n';
 
@@ -9,7 +10,7 @@ interface Props { lang: Lang; current: string; bleed?: boolean }
 const { lang, current, bleed = false } = Astro.props;
 ---
 <div class:list={['docs-shell', { bleed }]}>
-  <DocsNav lang={lang} current={current} />
+  {Astro.slots.has('nav') ? <slot name="nav" /> : <DocsNav lang={lang} current={current} />}
   <div class="docs-main"><slot /></div>
 </div>
 

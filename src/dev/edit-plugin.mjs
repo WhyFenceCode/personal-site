@@ -1,26 +1,29 @@
 /**
- * The /edit page: a form for the hand-kept lists (books, places, listening) that writes straight to
- * src/data/reading.txt, src/data/places.txt and src/config/activities.yaml, plus a drop zone for the
- * Strava export that runs scripts/strava-import.mjs on it (the upload goes to a temp file, deleted after).
+ * The server side of the dev-only editor, and the integration that adds it (devEditor, in astro.config.mjs).
+ * Under `astro dev` only, it adds two pages as routes:
+ *   /<lang>/edit          src/dev/pages/data.astro     books, Strava, listening, places
+ *   /<lang>/edit/content  src/dev/pages/content.astro  Markdown and settings files (see edit-content.mjs)
+ * and a Vite plugin that answers their /edit/api/… requests and sends /edit and /edit/content to the first language.
+ * A build doesn't add either, so none of the editor ends up in dist/.
  *
- * It's a Vite plugin with apply: 'serve', so it only exists while `pnpm dev` runs. `astro build` never
- * loads it and nothing of it ends up in dist/. The page itself is src/dev/edit.html.
- *
- * Files are rewritten from the form: the comment block at the top of each .txt file is kept, everything
- * below it is regenerated. activities.yaml is edited in place, so its comments and layout stay.
+ * Data files are rewritten from the form: the comment block at the top of reading.txt and places.txt is kept,
+ * everything below it is regenerated. activities.yaml is edited in place, so its comments and layout stay.
+ * A dropped Strava export goes to a temp file, scripts/strava-import.mjs runs on it, and the file is deleted.
  */
 import { readFileSync, writeFileSync, createWriteStream, rmSync, mkdtempSync, existsSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseDocument } from 'yaml';
+import { parseDocument, parse } from 'yaml';
+import { listFiles, readFile, saveFile, newFile, uploadImage } from './edit-content.mjs';
 
 const file = (p) => new URL(`../${p}`, import.meta.url);
 const READING = file('data/reading.txt');
 const PLACES = file('data/places.txt');
 const ACTIVITIES = file('config/activities.yaml');
-const PAGE = file('dev/edit.html');
+// The site's first language: the content editor previews docs and settings in it.
+const DEFAULT_LANG = parse(readFileSync(file('config/site.yaml'), 'utf8')).languages?.[0] ?? 'en';
 const TRAINING = file('data/training.json');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -149,8 +152,68 @@ function putListening(l) {
 // ---- Strava: what's imported now, and running the import on an uploaded export ----
 function getTraining() {
   const source = parseDocument(read(ACTIVITIES)).toJS()?.training?.source ?? 'static';
-  const t = existsSync(TRAINING) ? JSON.parse(read(TRAINING)) : {};
-  return { source, importedAt: t.importedAt ?? null, lastActivity: t.lastActivity ?? null, longest: t.longest ?? null };
+  const raw = existsSync(TRAINING) ? read(TRAINING) : '';
+  const t = raw ? JSON.parse(raw) : {};
+  return { source, importedAt: t.importedAt ?? null, lastActivity: t.lastActivity ?? null, longest: t.longest ?? null, raw };
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const isDay = (s) => typeof s === 'string' && DAY.test(s) && !Number.isNaN(+new Date(`${s}T00:00:00Z`));
+/** Monday (UTC) of the week a YYYY-MM-DD day falls in: the key training.json uses for weekly totals. */
+const weekOf = (s) => { const d = new Date(`${s}T00:00:00Z`); d.setUTCDate(d.getUTCDate() - ((d.getUTCDay() + 6) % 7)); return d.toISOString().slice(0, 10); };
+const round1 = (n) => Math.round(n * 10) / 10;
+
+/** Checks a training.json object; returns a list of problems (empty when it's fine). */
+function trainingProblems(t) {
+  const out = [];
+  if (!t || typeof t !== 'object' || Array.isArray(t)) return ['The file must be one JSON object.'];
+  if (t.importedAt != null && !isDay(t.importedAt)) out.push('importedAt must be a date like "2026-10-27".');
+  if (!t.weeks || typeof t.weeks !== 'object' || Array.isArray(t.weeks)) out.push('weeks must be an object like { "2026-10-19": 14.4 }.');
+  else for (const [k, v] of Object.entries(t.weeks)) {
+    if (!isDay(k)) out.push(`weeks: "${k}" isn't a date like "2026-10-19".`);
+    else if (weekOf(k) !== k) out.push(`weeks: "${k}" isn't a Monday (that week starts ${weekOf(k)}).`);
+    if (typeof v !== 'number' || !(v >= 0)) out.push(`weeks: "${k}" needs a number of km, 0 or more.`);
+  }
+  if (t.longest != null) {
+    const l = t.longest;
+    if (typeof l !== 'object' || typeof l.km !== 'number' || !(l.km > 0) || !isDay(l.date) || typeof l.type !== 'string') out.push('longest must look like { "km": 7, "date": "2026-10-07", "type": "Run" }.');
+  }
+  if (t.lastActivity != null && !isDay(t.lastActivity)) out.push('lastActivity must be a date like "2026-10-24".');
+  return out;
+}
+/** Writes training.json with its keys in the import script's order and the weeks sorted, as the import does. */
+function writeTraining(t) {
+  const weeks = Object.fromEntries(Object.entries(t.weeks).sort(([a], [b]) => (a < b ? -1 : 1)));
+  const out = { importedAt: t.importedAt, weeks, longest: t.longest, lastActivity: t.lastActivity };
+  for (const k of Object.keys(t)) if (!(k in out)) out[k] = t[k];
+  write(TRAINING, JSON.stringify(out, null, 2) + '\n');
+}
+
+/** The whole file, typed by hand on the page. */
+function putTrainingJson(body) {
+  let t;
+  try { t = JSON.parse(body.json); } catch (e) { throw new Error(`Not valid JSON: ${e.message}`); }
+  const problems = trainingProblems(t);
+  if (problems.length) throw new Error(problems.join(' '));
+  writeTraining(t);
+}
+
+/** One activity added by hand: its km go onto its week, and it can become the last or the longest. */
+function addActivity(a) {
+  const date = String(a.date ?? ''), km = Number(a.km), type = String(a.type ?? '').trim().replace(/[\s-]+(.)/g, (_, c) => c.toUpperCase()) || 'Activity';
+  if (!isDay(date)) throw new Error('Pick a date.');
+  if (!(km > 0) || km > 1000) throw new Error('Distance must be more than 0 km.');
+  const t = existsSync(TRAINING) ? JSON.parse(read(TRAINING)) : { weeks: {} };
+  t.weeks ??= {};
+  const w = weekOf(date);
+  t.weeks[w] = round1((t.weeks[w] ?? 0) + km);
+  if (!t.lastActivity || date > t.lastActivity) t.lastActivity = date;
+  // Same rule as the import: the longest single activity within the 26 weeks the graph shows.
+  const since = weekOf(new Date(Date.now() - 25 * 7 * 864e5).toISOString().slice(0, 10));
+  if (date >= since && (!t.longest || t.longest.date < since || km > t.longest.km)) t.longest = { km: round1(km), date, type };
+  const problems = trainingProblems(t);
+  if (problems.length) throw new Error(`training.json has a problem, fix it in the JSON editor first: ${problems.join(' ')}`);
+  writeTraining(t);
 }
 /** Streams the upload to a temp file (exports with GPS files run to hundreds of MB), imports it, deletes it. */
 function importStrava(req, ext, miles) {
@@ -171,10 +234,29 @@ function importStrava(req, ext, miles) {
   });
 }
 
-const handlers = { reading: putReading, places: putPlaces, listening: putListening };
+const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity };
+
+/**
+ * The editor as an Astro integration: under `astro dev` it adds the two pages as routes and this file's Vite plugin.
+ * Under `astro build` it does nothing at all, so no page, script or style of the editor gets into dist/.
+ * @returns {import('astro').AstroIntegration}
+ */
+export function devEditor() {
+  return {
+    name: 'dev-editor',
+    hooks: {
+      'astro:config:setup': ({ command, injectRoute, updateConfig }) => {
+        if (command !== 'dev') return;
+        injectRoute({ pattern: '/[lang]/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
+        updateConfig({ vite: { plugins: [devEdit()] } });
+      },
+    },
+  };
+}
 
 /** @returns {import('vite').Plugin} */
-export function devEdit() {
+function devEdit() {
   return {
     name: 'dev-edit',
     apply: 'serve',
@@ -187,7 +269,10 @@ export function devEdit() {
           res.setHeader('Cache-Control', 'no-store');
           res.end(type === 'application/json' ? JSON.stringify(body) : body);
         };
-        if (url.pathname === '/edit' || url.pathname === '/edit/') return send(200, read(PAGE), 'text/html');
+        // The pages themselves are Astro pages, /<lang>/edit and /<lang>/edit/content (src/pages/[lang]/edit/), which
+        // only exist in dev. /edit and /edit/content without a language go to the site's first language.
+        const short = url.pathname.match(/^\/edit(\/content)?\/?$/);
+        if (short) { res.statusCode = 302; res.setHeader('Location', `/${DEFAULT_LANG}/edit/${short[1] ? 'content/' : ''}${url.hash}`); return res.end(); }
         if (!url.pathname.startsWith('/edit/api')) return next();
         // Only this page may write: another site open in the browser can't post here, because it would have
         // to send a non-form content type from a different origin, which the browser won't do without asking us first.
@@ -199,6 +284,17 @@ export function devEdit() {
           catch (e) { return send(500, { error: String(e) }); }
         }
         const kind = url.pathname.slice('/edit/api/'.length);
+        const lang = /^[a-z]{2}$/.test(url.searchParams.get('lang') ?? '') ? url.searchParams.get('lang') : DEFAULT_LANG;
+        // ---- the content editor ----
+        if (req.method === 'GET' && (kind === 'files' || kind === 'file')) {
+          try { return send(200, kind === 'files' ? listFiles(lang) : readFile(url.searchParams.get('path'), lang)); }
+          catch (e) { return send(400, { error: e.message }); }
+        }
+        if (req.method === 'POST' && kind === 'image') {
+          if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });
+          return Promise.resolve().then(() => uploadImage(req, url.searchParams.get('path'), url.searchParams.get('name')))
+            .then((r) => send(200, r), (e) => send(400, { error: e.message }));
+        }
         if (req.method === 'POST' && kind === 'strava') {
           const ext = url.searchParams.get('type') === 'csv' ? 'csv' : 'zip';
           if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });
@@ -209,8 +305,11 @@ export function devEdit() {
         let body = '';
         req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
         req.on('end', () => {
-          try { handlers[kind](JSON.parse(body)); send(200, { ok: true }); }
-          catch (e) { send(400, { error: String(e) }); }
+          try {
+            const r = handlers[kind](JSON.parse(body));
+            send(200, kind === 'file' || kind === 'new' ? r : { ok: true, training: getTraining() });
+          }
+          catch (e) { send(400, { error: e instanceof Error ? e.message : String(e) }); }
         });
       });
     },

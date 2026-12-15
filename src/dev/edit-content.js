@@ -1,0 +1,226 @@
+// /<lang>/edit/content: the Markdown and settings editor. Reads and writes through /edit/api (edit-plugin.mjs,
+// edit-content.mjs). The file list lives in the sidebar, outside the page's own root, so both are looked up.
+import { el, api, post, lang, register, markSaved, setStatus } from './edit-common.js';
+
+export async function initContent(root) {
+  const $ = (s) => document.querySelector(s);
+  const text = $('#text');
+  let list = { groups: [], files: [], docFolders: [] };
+  let current = null, saved = '';
+  const dirty = () => !!current && text.value !== saved;
+  const status = (t, k) => setStatus($('#status'), t, k);
+  const sync = () => {
+    $('#save').disabled = !dirty();
+    if (current) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
+    words();
+  };
+  register({ dirty, save });
+
+  /* ---------- The file list, in the sidebar ---------- */
+  async function loadList() { list = await (await fetch(api('files'))).json(); renderList(); }
+  function renderList() {
+    const f = $('#filter').value.trim().toLowerCase();
+    const groups = list.groups.map((g) => {
+      const files = list.files.filter((x) => x.group === g && (!f || `${x.title} ${x.path}`.toLowerCase().includes(f)));
+      if (!files.length) return null;
+      return el('div', { className: 'ed-group' },
+        el('p', { className: 'mono ed-group-name' }, el('span', { textContent: g }), el('span', { className: 'muted', textContent: String(files.length) })),
+        el('ul', {}, files.map((x) => el('li', {}, el('a', {
+          href: `#${x.path}`, title: x.path,
+          ...(current?.path === x.path && { ariaCurrent: 'page' }),
+          onclick: (e) => { e.preventDefault(); open(x.path); },
+        }, el('span', { className: 't', textContent: x.title }),
+          x.draft && el('span', { className: 'ed-tag', textContent: 'draft' }),
+          x.date && g === 'Blog' && el('span', { className: 'd', textContent: x.date.slice(0, 7) }))))));
+    }).filter(Boolean);
+    $('#files').replaceChildren(...(groups.length ? groups : [el('p', { className: 'ed-hint', textContent: 'No files match.' })]));
+    const counts = list.groups.map((g) => [g, list.files.filter((x) => x.group === g).length]).filter(([, n]) => n);
+    $('#stats').textContent = counts.map(([g, n]) => `${n} ${g.toLowerCase()}`).join(' · ');
+  }
+  $('#filter').oninput = renderList;
+
+  /* ---------- Open, edit, save ---------- */
+  async function open(path, { force = false } = {}) {
+    if (!force && dirty() && !confirm(`Discard your unsaved changes to ${current.path}?`)) return;
+    const res = await fetch(api('file', { path }));
+    const out = await res.json();
+    if (!res.ok) { status(out.error, 'err'); return; }
+    // A textarea turns \r\n into \n, so compare against the same (the server writes the file's own endings back).
+    current = out; saved = out.text.replace(/\r\n/g, '\n');
+    text.value = saved;
+    $('#blank').hidden = true; $('#split').hidden = false;
+    $('#path').textContent = out.path; $('#path').title = out.path;
+    const md = out.path.endsWith('.md');
+    $('#image-btn').disabled = !md;
+    $('#md-tools').hidden = !md;
+    text.spellcheck = md;
+    history.replaceState(history.state, '', `#${out.path}`);
+    setPreview(out.url);
+    renderList(); sync();
+    text.focus({ preventScroll: true }); text.setSelectionRange(0, 0); text.scrollTop = 0;
+    // Bring the editor up under the site header if the page title is still filling the screen (after the router's
+    // own scroll to the top on a fresh load).
+    setTimeout(() => {
+      const top = root.getBoundingClientRect().top;
+      const header = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--header-h')) || 64;
+      if (top > 140) scrollTo({ top: scrollY + top - header - 8, behavior: 'smooth' });
+    }, 60);
+  }
+  text.oninput = sync;
+  async function save() {
+    if (!dirty()) return;
+    $('#save').disabled = true; status('Saving…');
+    const value = text.value;
+    markSaved();
+    // The dev server reloads the preview by itself after a change; nudge it only if that hasn't happened.
+    const frame = $('#preview');
+    let reloaded = false;
+    frame.addEventListener('load', () => { reloaded = true; }, { once: true });
+    const r = await post('file', { path: current.path, text: value });
+    if (!r.ok) { status(r.error, 'err'); $('#save').disabled = false; return; }
+    saved = value; sync();
+    setTimeout(() => { if (!reloaded) reloadPreview(); }, 1500);
+    loadList(); // the title or draft flag may have changed
+  }
+  $('#save').onclick = save;
+
+  /** Words and reading time for Markdown (the body, not the frontmatter); lines for settings. */
+  function words() {
+    if (!current) return;
+    if (!current.path.endsWith('.md')) { $('#words').textContent = `${text.value.split('\n').length} lines · YAML`; return; }
+    const body = text.value.replace(/^---\n[\s\S]*?\n---\n?/, '');
+    const n = (body.match(/[\p{L}\p{N}’']+/gu) ?? []).length;
+    $('#words').textContent = `${n.toLocaleString()} words · ${Math.max(1, Math.round(n / 220))} min read`;
+  }
+
+  /* ---------- Writing helpers: Tab, Markdown shortcuts ---------- */
+  const insert = (s) => { text.focus(); document.execCommand('insertText', false, s); };
+  function wrap(mark) {
+    const { selectionStart: a, selectionEnd: b, value } = text;
+    const sel = value.slice(a, b);
+    if (mark === 'link') {
+      insert(`[${sel || 'link text'}](https://)`);
+      const end = text.selectionStart - 1; text.setSelectionRange(end - 8, end); // select the "https://"
+    } else if (mark === 'h2') {
+      const start = value.lastIndexOf('\n', a - 1) + 1;
+      text.setSelectionRange(start, start); insert('## ');
+    } else {
+      insert(`${mark}${sel || 'text'}${mark}`);
+      if (!sel) text.setSelectionRange(text.selectionStart - mark.length - 4, text.selectionStart - mark.length);
+    }
+    sync();
+  }
+  for (const b of document.querySelectorAll('[data-md]')) b.onclick = () => wrap(b.dataset.md);
+  let escaped = false;
+  text.addEventListener('keydown', (e) => {
+    const mod = e.ctrlKey || e.metaKey;
+    if (mod && current?.path.endsWith('.md') && ['b', 'i', 'k'].includes(e.key.toLowerCase())) {
+      e.preventDefault(); wrap({ b: '**', i: '_', k: 'link' }[e.key.toLowerCase()]); return;
+    }
+    // Tab indents; Esc then Tab moves on, as in most code editors.
+    if (e.key === 'Escape') { escaped = true; return; }
+    if (e.key === 'Tab' && !escaped && !e.shiftKey && !mod) { e.preventDefault(); insert('  '); }
+    escaped = false;
+  });
+
+  /* ---------- Preview ---------- */
+  let previewUrl = null;
+  function setPreview(url) {
+    previewUrl = url;
+    $('#preview-url').textContent = url ?? 'This file has no page of its own';
+    $('#open').hidden = !url; if (url) $('#open').href = url;
+    $('#reload').disabled = !url;
+    $('#preview').src = url ?? 'about:blank';
+  }
+  function reloadPreview() {
+    if (!previewUrl) return;
+    try { $('#preview').contentWindow.location.reload(); } catch { $('#preview').src = previewUrl; }
+  }
+  $('#reload').onclick = reloadPreview;
+  const showPreview = (on) => {
+    $('#split').classList.toggle('solo', !on);
+    $('#preview-btn').setAttribute('aria-pressed', String(on));
+    localStorage.setItem('edit.preview', on ? '1' : '0');
+  };
+  $('#preview-btn').onclick = () => showPreview($('#split').classList.contains('solo'));
+  showPreview(localStorage.getItem('edit.preview') !== '0');
+
+  /* ---------- Images: the button, dropping one on the editor, or pasting one ---------- */
+  async function addImage(file) {
+    if (!current?.path.endsWith('.md')) return;
+    status(`Adding ${file.name || 'the image'}…`);
+    const name = file.name || `pasted-${Date.now()}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
+    markSaved();
+    const res = await fetch(api('image', { path: current.path, name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+    const out = await res.json();
+    if (!res.ok) { status(out.error, 'err'); return; }
+    // An image is a block of its own: put it on a new line after the one the cursor is on.
+    const { value } = text;
+    let at = value.indexOf('\n', text.selectionEnd);
+    if (at < 0) at = value.length;
+    text.focus(); text.setSelectionRange(at, at);
+    insert(`${value.slice(0, at).endsWith('\n\n') || at === 0 ? '' : '\n\n'}![Describe the image](${out.ref})\n`);
+    sync(); status(`Added ${out.ref}: describe it in the [brackets]`, 'ok');
+  }
+  $('#image-btn').onclick = () => $('#image-file').click();
+  $('#image-file').onchange = (e) => { if (e.target.files[0]) addImage(e.target.files[0]); e.target.value = ''; };
+  const pane = $('#editor-pane');
+  const hasImage = (e) => [...(e.dataTransfer?.items ?? [])].some((i) => i.type.startsWith('image/'));
+  pane.ondragover = (e) => { if (current?.path.endsWith('.md') && hasImage(e)) { e.preventDefault(); pane.classList.add('over'); } };
+  pane.ondragleave = () => pane.classList.remove('over');
+  pane.ondrop = (e) => {
+    pane.classList.remove('over');
+    const f = [...e.dataTransfer.files].find((x) => x.type.startsWith('image/'));
+    if (f) { e.preventDefault(); addImage(f); }
+  };
+  text.addEventListener('paste', (e) => {
+    const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith('image/'));
+    if (f && current?.path.endsWith('.md')) { e.preventDefault(); addImage(f); }
+  });
+
+  /* ---------- New files ---------- */
+  const dialog = $('#new-dialog'), form = $('#new-form');
+  let kind = 'blog', slugTouched = false;
+  const slugify = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+  const KINDS = {
+    blog: { title: 'New post', hint: '→ /blog/<slug>/ · starts as a draft' },
+    project: { title: 'New project', hint: '→ /projects/<slug>/' },
+    doc: { title: 'New doc', hint: '→ /docs/<folder>/<slug>/' },
+  };
+  function setKind(k) {
+    kind = k;
+    $('#new-title').textContent = KINDS[kind].title;
+    $('#slug-hint').textContent = KINDS[kind].hint;
+    $('#folder-field').hidden = kind !== 'doc';
+    for (const c of document.querySelectorAll('[data-kind]')) { c.classList.toggle('on', c.dataset.kind === kind); c.setAttribute('aria-checked', String(c.dataset.kind === kind)); }
+  }
+  for (const c of document.querySelectorAll('[data-kind]')) c.onclick = () => { setKind(c.dataset.kind); form.title.focus(); };
+  for (const b of document.querySelectorAll('[data-new]')) b.onclick = () => {
+    slugTouched = false; form.reset(); $('#new-error').textContent = '';
+    form.folder.replaceChildren(el('option', { value: '', textContent: '(top level)' }), ...list.docFolders.map((f) => el('option', { value: f, textContent: f })));
+    setKind(b.dataset.new);
+    dialog.showModal(); form.title.focus();
+  };
+  form.title.oninput = () => { if (!slugTouched) form.slug.value = slugify(form.title.value); };
+  form.slug.oninput = () => { slugTouched = true; };
+  $('#new-cancel').onclick = () => dialog.close();
+  form.onsubmit = async (e) => {
+    e.preventDefault();
+    if (dirty() && !confirm(`Discard your unsaved changes to ${current.path}?`)) return;
+    markSaved();
+    const r = await post('new', { kind, title: form.title.value, slug: form.slug.value, folder: form.folder.value, ...(lang() && { lang: lang() }) });
+    if (!r.ok) { $('#new-error').textContent = r.error; return; }
+    dialog.close();
+    await loadList();
+    await open(r.path, { force: true });
+    status(`Created ${r.path}`, 'ok');
+  };
+
+  /* ---------- Start, and following the address (back/forward, a link to #<file>) ---------- */
+  await loadList();
+  const fromHash = () => decodeURIComponent(location.hash.slice(1));
+  if (fromHash()) open(fromHash(), { force: true });
+  const onHash = () => { if (fromHash() && fromHash() !== current?.path) open(fromHash()); };
+  addEventListener('hashchange', onHash);
+  document.addEventListener('astro:before-swap', () => removeEventListener('hashchange', onHash), { once: true });
+}
