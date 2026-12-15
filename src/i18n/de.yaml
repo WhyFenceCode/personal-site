@@ -55,7 +55,7 @@ sections:
   contact: { eyebrow: Kontakt, title: Schreib mir. }
 
 activities:
-  reading: { title: Lesen, current: Lese gerade, next: Als Nächstes, finished: Dieses Jahr gelesen, goal: "{n} von {goal} Büchern dieses Jahr" }
+  reading: { title: Lesen, current: Lese gerade, next: Als Nächstes, finished: Gelesen, goal: "{n} von {total} Büchern gelesen" }
   listening: { title: Hören, now: In Dauerschleife, top: Meistgehört }
   training: { title: Unterwegs, meta: "Laufen · Rad · Gehen", total: "{unit} in den letzten 26 Wochen", longest: Längste Strecke, hover: Woche antippen, imported: "Aus meinem Strava-Export, {date}", sample: "Beispieldaten, nicht von Strava" }
   photography: { title: Fotografie, visit: Zur Foto-Seite }

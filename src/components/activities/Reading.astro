@@ -1,12 +1,14 @@
 ---
-/* Physical books from src/data/reading.txt: the current book and this year's finished books on the shelf
+/* Physical books from src/data/reading.txt: the current book and the most recently finished books on the shelf
    (hover or tap a spine for the full card), then the "want" pile in the order it's written in the file. */
 import Tile from './Tile.astro';
 import { t, type Lang } from '../../lib/i18n';
 import type { Book } from '../../lib/lists';
-interface Props { lang: Lang; size: 1 | 2 | 4; data: { goal?: number; current?: Book; thisYear: Book[]; finished: Book[]; want: Book[] } }
+interface Props { lang: Lang; size: 1 | 2 | 4; data: { current?: Book; finished: Book[]; want: Book[] } }
 const { lang, size, data } = Astro.props;
-const finished = (data.thisYear.length ? data.thisYear : data.finished).slice(0, data.current ? 7 : 8);
+const finished = data.finished.slice(0, data.current ? 7 : 8);
+// Progress through the whole list: everything in the file counts, including books queued up far in advance.
+const total = data.finished.length + (data.current ? 1 : 0) + data.want.length;
 const pct = data.current?.page && data.current.pages ? Math.round((data.current.page / data.current.pages) * 100) : null;
 const finishedOn = (b: Book) => {
   if (!b.finished) return '';
@@ -19,7 +21,7 @@ const shelf = [
   ...finished.map((b) => ({ book: b, current: false, meta: finishedOn(b) })),
 ];
 ---
-<Tile title={t(lang, 'activities.reading.title')} meta={t(lang, 'activities.reading.goal', { n: data.thisYear.length, goal: data.goal ?? '—' })} size={size}>
+<Tile title={t(lang, 'activities.reading.title')} meta={t(lang, 'activities.reading.goal', { n: data.finished.length, total })} size={size}>
   <div class="shelf" data-cards>
     <ul class="books" aria-label={t(lang, 'activities.reading.finished')}>
       {shelf.map(({ book, current, meta }, i) => (

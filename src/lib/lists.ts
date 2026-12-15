@@ -27,8 +27,7 @@ export function reading() {
     else console.warn(`[reading] unknown tag "${tag}" in: "${line}"`);
   }
   finished.sort((a, b) => (b.finished! > a.finished! ? 1 : -1));
-  const year = String(new Date().getFullYear());
-  return { current: now[0], thisYear: finished.filter((b) => b.finished!.startsWith(year)), finished, want };
+  return { current: now[0], finished, want };
 }
 
 export type Place = { name: string; city: string; year?: string; note?: string } & Point;

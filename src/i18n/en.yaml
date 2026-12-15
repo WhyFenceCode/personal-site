@@ -55,7 +55,7 @@ sections:
   contact: { eyebrow: Contact, title: "Let's talk." }
 
 activities:
-  reading: { title: Reading, current: Currently reading, next: Up next, finished: Finished this year, goal: "{n} of {goal} books this year" }
+  reading: { title: Reading, current: Currently reading, next: Up next, finished: Finished, goal: "{n} of {total} books read" }
   listening: { title: Listening, now: On repeat, top: Most played }
   training: { title: On the move, meta: "Run · ride · walk", total: "{unit} in the last 26 weeks", longest: Longest, hover: Hover a week, imported: "From my Strava export, {date}", sample: "Sample data, not from Strava" }
   photography: { title: Photography, visit: Visit the photo site }

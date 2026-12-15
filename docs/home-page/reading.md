@@ -1,6 +1,7 @@
 # Reading
 
-For physical books: you keep a plain text file, the site does the rest.
+For physical books: you keep a plain text file, the site does the rest. Or let
+[the edit page](edit-page.md) write the file for you.
 
 ## The file: `src/data/reading.txt`
 One book per line. Lines starting with `#` are ignored. Fields are separated by `|`.
@@ -16,21 +17,16 @@ want     The Timeless Way of Building | Christopher Alexander
 | --- | --- |
 | `now` | What you're reading. Page progress (`120/220`) is optional and drives the progress bar. |
 | `2026-09` | Finished, with year and month (or just `2026`). |
-| `want` | On the pile. Stored but not shown yet. |
+| `want` | On the pile. Shown as "Up next" (first 5, in file order) and counted in the total. |
 
 Only the first `now` line is used. Finished books are sorted by date automatically, so add lines anywhere.
 
 ## What the block shows
-- Spines of books finished this year (falls back to your most recent if none yet this year), up to 8.
-- "X of Y books this year", where Y is the goal.
+- Spines of your most recently finished books, up to 8. It's one overall list, not reset each year.
+- "X of Y books read", where Y is every book in the file (finished, current and `want`). Queue books
+  up as far ahead as you like; they just raise the total.
 - The current book with its progress bar.
-
-## The goal
-In `src/config/activities.yaml`:
-```yaml
-reading:
-  goal: 24
-```
+- "Up next": the first 5 `want` books.
 
 ## Workflow tip
 Update the page number when you sit down to read and the site is current. With a daily rebuild

@@ -1,9 +1,7 @@
 # Activity blocks for the "Off the clock" section. Which ones show, their order and width are
 # set in home.yaml.
 
-# Books come from the plain-text file src/data/reading.txt. Only the yearly goal lives here.
-reading:
-  goal: 7
+# Books come from the plain-text file src/data/reading.txt; nothing to configure here.
 
 # Hand-entered. Change it whenever you like; nothing updates automatically.
 listening:

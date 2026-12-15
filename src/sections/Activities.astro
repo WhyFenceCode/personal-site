@@ -19,7 +19,7 @@ const { lang, tone, blocks, cta } = Astro.props;
 
 /** Each block: its component, and a loader that returns its props (or null to hide the block). */
 const BLOCKS: Record<string, { C: any; load: () => Promise<Record<string, unknown> | null> }> = {
-  reading: { C: Reading, load: async () => ({ data: { goal: activities.reading?.goal, ...reading() } }) },
+  reading: { C: Reading, load: async () => ({ data: reading() }) },
   listening: { C: Listening, load: async () => (activities.listening ? { data: activities.listening } : null) },
   training: { C: Training, load: async () => { const s = training(); return isRecent(s) ? { data: s } : null; } },
   photography: { C: Photography, load: async () => (activities.photography?.url ? { data: activities.photography } : null) },
