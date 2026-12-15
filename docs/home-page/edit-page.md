@@ -21,6 +21,7 @@ Forms for the hand-kept lists, so you don't have to remember each file's format.
 | Strava | Drop the export `.zip` (or its `activities.csv`) and it runs `pnpm strava:import` on it; add a single activity by hand; or edit the JSON directly | `src/data/training.json` |
 | Listening | The song on repeat and the most-played artists. Saving sets `updated` to this month | `src/config/activities.yaml` |
 | Places | Add, reorder and remove places | `src/data/places.txt` |
+| Colour and legal | The accent colour (a picker, a hex field and suggestions, with its contrast against the grey and a preview: the editor wears it as you pick), and the `legal:` details the legal pages fill in: owner, jurisdiction, host, mailing address, last updated, imprint on or off | `src/config/site.yaml` |
 
 Press **Save changes** in the bar that slides up (or Ctrl/⌘+S). The Strava parts save on their own: the import
 as soon as you drop the file, an added activity when you press **Add**, and the JSON with **Save JSON**.
@@ -38,7 +39,8 @@ beside a live preview of its page, which reloads when you save.
   what it shows in the `[brackets]`. A name that's taken gets `-2`, `-3`… rather than replacing a file.
 - **Writing:** Ctrl/⌘+B bold, Ctrl/⌘+I italic, Ctrl/⌘+K link, and the H button for a heading. Tab indents
   (Esc then Tab moves on). The bar over the editor counts words and reading time.
-- **Mistakes are caught:** a save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
+- **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
+  saved (delete the file in your code editor to remove one). A save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
   the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
 - **Preview** hides or shows the page; **Open ↗** opens it in its own tab. Settings files preview the home page.
 - Deleting or renaming a file isn't done here: do that in your code editor.
@@ -51,6 +53,9 @@ beside a live preview of its page, which reloads when you save.
 - **Your comments stay.** The comment block at the top of `reading.txt` and `places.txt` is kept; the lines
   below it are rewritten from the form (finished books sorted newest first). In `activities.yaml` only the
   three listening lines change. Files keep their line endings.
+- **The accent's comment** (`# soft blue-violet`) is dropped when you save a different colour, since it would no
+  longer be true. The other lines of `site.yaml` and their comments stay as they are.
+- **The legal pages' text** is Markdown, on the Content page under Legal; the Colour and legal form links each one.
 - **Pinned places** (`@lat,lng`) are kept, and shown in the note field's placeholder.
 - **Adding an activity by hand** puts its km on its week's total (weeks start on Monday) and updates the
   last activity, and the longest if it's longer than the current one within the 26 weeks the graph shows.

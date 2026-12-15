@@ -139,3 +139,35 @@
 .ed-dialog label { display: grid; gap: 2px; }
 .ed-dialog .ed-in[type="text"], .ed-dialog select.ed-in { font-size: 17px; }
 .ed-dialog select.ed-in { appearance: none; cursor: pointer; }
+
+/* ---- Colour and legal (Data page) ---- */
+.ed-accent { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.ed-accent .ed-in { width: 110px; font-family: var(--font-mono); font-size: 14px; text-transform: uppercase; }
+.ed-swatch { position: relative; width: 52px; height: 52px; border-radius: 50%; background: var(--accent); border: 1.5px solid var(--fg); cursor: pointer; flex: none; transition: transform .2s var(--ease); }
+.ed-swatch:hover { transform: scale(1.06); }
+.ed-swatch:focus-within { outline: 2px solid var(--fg); outline-offset: 3px; }
+/* The native picker opens from the swatch; the input itself is invisible on top of it. */
+.ed-swatch input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; border: 0; padding: 0; }
+.ed-contrast { font-size: 11px; letter-spacing: .08em; color: var(--muted); }
+.ed-contrast.ed-err { color: #B3261E; }
+.ed-presets { display: flex; flex-wrap: wrap; gap: 8px; }
+.ed-preset { width: 26px; height: 26px; border-radius: 50%; background: var(--c); border: 1px solid color-mix(in srgb, var(--fg) 25%, transparent); cursor: pointer; padding: 0; transition: transform .2s var(--ease); }
+.ed-preset:hover { transform: scale(1.15); }
+.ed-preset[aria-pressed="true"] { outline: 1.5px solid var(--fg); outline-offset: 3px; }
+.ed-accent-demo { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 28px; padding: 20px 22px; border: 1px solid var(--line); border-radius: 14px; font-size: 15px; }
+.ed-accent-demo .eyebrow { font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ed-accent-demo .link { --ul-base: 0%; background-size: 100% 1.5px, 0% 1.5px; }
+.ed-demo-name { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; font-size: 18px; }
+.ed-demo-name i { font-style: normal; color: var(--accent); }
+.ed-demo-live { display: inline-flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+.ed-demo-live i { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 22%, transparent); }
+.ed-demo-focus { padding: 5px 12px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; outline: 2px solid var(--accent); outline-offset: 3px; }
+.ed-demo-select { background: color-mix(in srgb, var(--accent) 34%, transparent); padding: 0 2px; }
+.ed-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 18px 28px; }
+.ed-field { display: grid; gap: 2px; align-content: start; }
+.ed-field > .mono, .ed-field > span.mono { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+.ed-field small { text-transform: none; letter-spacing: .02em; }
+.ed-wide { grid-column: 1 / -1; }
+.ed-inline { display: flex; align-items: center; gap: 10px; }
+.ed-area { resize: vertical; line-height: 1.5; font-family: inherit; }
+@media (max-width: 640px) { .ed-form { grid-template-columns: minmax(0, 1fr); } }

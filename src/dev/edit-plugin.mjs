@@ -22,8 +22,9 @@ const file = (p) => new URL(`../${p}`, import.meta.url);
 const READING = file('data/reading.txt');
 const PLACES = file('data/places.txt');
 const ACTIVITIES = file('config/activities.yaml');
+const SITE = file('config/site.yaml');
 // The site's first language: the content editor previews docs and settings in it.
-const DEFAULT_LANG = parse(readFileSync(file('config/site.yaml'), 'utf8')).languages?.[0] ?? 'en';
+const DEFAULT_LANG = parse(readFileSync(SITE, 'utf8')).languages?.[0] ?? 'en';
 const TRAINING = file('data/training.json');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -149,6 +150,86 @@ function putListening(l) {
   write(ACTIVITIES, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
 }
 
+// ---- site.yaml: the accent colour and the legal block ----
+const LEGAL_KEYS = ['owner', 'jurisdiction', 'imprint', 'address', 'hosting', 'updated'];
+const getSite = () => getSiteFrom(parseDocument(read(SITE)).toJS() ?? {});
+/**
+ * Replaces the `  key: value` lines of top-level blocks, keeping each line's indent and trailing comment, so
+ * the rest of the file (and its comments) stays byte for byte. values: { block: { key: yamlText } }.
+ * Returns the new text and the block.key pairs it didn't find.
+ */
+function setLines(raw, values) {
+  const lines = raw.split(/\r?\n/);
+  const missing = [];
+  for (const [block, kv] of Object.entries(values)) {
+    const start = lines.findIndex((x) => new RegExp(`^${block}:\\s*(#.*)?$`).test(x));
+    let end = lines.findIndex((x, i) => i > start && /^\S/.test(x) && !x.startsWith('#'));
+    if (end < 0) end = lines.length;
+    const seen = new Set();
+    if (start >= 0) for (let i = start + 1; i < end; i++) {
+      const m = lines[i].match(/^(\s+)([\w-]+):(\s*)(.*?)(\s+#.*)?$/);
+      if (!m || !(m[2] in kv) || seen.has(m[2])) continue;
+      // A value that is itself a quoted string containing " #" would be split wrongly above: leave those to the fallback.
+      lines[i] = `${m[1]}${m[2]}:${m[3] || ' '}${kv[m[2]]}${m[5] ?? ''}`;
+      seen.add(m[2]);
+    }
+    for (const k of Object.keys(kv)) if (!seen.has(k)) missing.push(`${block}.${k}`);
+  }
+  return { text: lines.join(raw.includes('\r\n') ? '\r\n' : '\n'), missing };
+}
+function putSite(b) {
+  const accent = String(b.accent ?? '').trim();
+  if (!/^#[0-9a-f]{6}$/i.test(accent)) throw new Error(`The accent must be a 6-digit hex colour like #7E76D0, not "${accent}"`);
+  const l = b.legal ?? {};
+  const legal = {
+    owner: String(l.owner ?? '').trim(), jurisdiction: String(l.jurisdiction ?? '').trim(), imprint: !!l.imprint,
+    address: (l.address ?? []).map((a) => String(a).trim()).filter(Boolean), hosting: String(l.hosting ?? '').trim(),
+    updated: String(l.updated ?? '').trim(),
+  };
+  if (!legal.owner) throw new Error('The legal owner (your name) is needed: the legal pages name it');
+  if (legal.updated && !isDay(legal.updated)) throw new Error(`"Last updated" must be a date like 2026-11-20, not "${legal.updated}"`);
+  const yaml = {
+    theme: { accent: JSON.stringify(accent.toUpperCase()) },
+    legal: {
+      owner: scalar(legal.owner), jurisdiction: scalar(legal.jurisdiction), imprint: String(legal.imprint),
+      address: `[${legal.address.map(scalar).join(', ')}]`, hosting: JSON.stringify(legal.hosting),
+      ...(legal.updated && { updated: legal.updated }),
+    },
+  };
+  const raw = read(SITE);
+  let { text, missing } = setLines(raw, yaml);
+  // The accent line's comment names the colour ("soft blue-violet"): once the colour changes it would be wrong, so it goes.
+  if (accent.toUpperCase() !== String(getSite().accent).toUpperCase()) text = text.replace(/^(\s+accent:\s*"#[0-9A-Fa-f]{6}")[ \t]+#[^\r\n]*/m, '$1');
+  const want = { accent: accent.toUpperCase(), legal: { ...legal, updated: legal.updated || getSite().legal.updated } };
+  const ok = (t) => {
+    const y = parseDocument(t).toJS() ?? {};
+    return JSON.stringify(getSiteFrom(y)) === JSON.stringify(want);
+  };
+  if (!missing.length && ok(text)) return writeFileSync(SITE, text);
+  // Lines not in the expected one-line form: set the values through the YAML library instead (comments mostly kept).
+  const doc = parseDocument(raw);
+  doc.setIn(['theme', 'accent'], want.accent);
+  for (const k of LEGAL_KEYS) {
+    if (k === 'updated' && !legal.updated) continue;
+    if (k === 'address') { const seq = doc.createNode(legal.address); seq.flow = true; doc.setIn(['legal', k], seq); }
+    else doc.setIn(['legal', k], legal[k]);
+  }
+  const out = doc.toString({ lineWidth: 0, flowCollectionPadding: false });
+  if (!ok(out)) throw new Error('Couldn\'t write site.yaml so it reads back the same: nothing was saved');
+  write(SITE, out);
+}
+// The same shape as getSite, from already-parsed YAML (to check a write before it's made).
+function getSiteFrom(y) {
+  const l = y.legal ?? {};
+  return {
+    accent: y.theme?.accent ?? '',
+    legal: {
+      owner: l.owner ?? '', jurisdiction: l.jurisdiction ?? '', imprint: !!l.imprint, address: (l.address ?? []).map(String),
+      hosting: l.hosting ?? '', updated: l.updated instanceof Date ? l.updated.toISOString().slice(0, 10) : String(l.updated ?? ''),
+    },
+  };
+}
+
 // ---- Strava: what's imported now, and running the import on an uploaded export ----
 function getTraining() {
   const source = parseDocument(read(ACTIVITIES)).toJS()?.training?.source ?? 'static';
@@ -234,7 +315,7 @@ function importStrava(req, ext, miles) {
   });
 }
 
-const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity };
+const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity, site: putSite };
 
 /**
  * The editor as an Astro integration: under `astro dev` it adds the two pages as routes and this file's Vite plugin.
@@ -280,7 +361,7 @@ function devEdit() {
         const sameOrigin = !origin || origin === `http://${req.headers.host}`;
 
         if (req.method === 'GET' && url.pathname === '/edit/api') {
-          try { return send(200, { reading: getReading(), places: getPlaces(), listening: getListening(), training: getTraining() }); }
+          try { return send(200, { reading: getReading(), places: getPlaces(), listening: getListening(), training: getTraining(), site: getSite() }); }
           catch (e) { return send(500, { error: String(e) }); }
         }
         const kind = url.pathname.slice('/edit/api/'.length);

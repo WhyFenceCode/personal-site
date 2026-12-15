@@ -2,11 +2,17 @@
 /* /<lang>/edit: forms for the hand-kept data (books, Strava, listening, places). Added as a route only under
    `pnpm dev` (devEditor in edit-plugin.mjs), so a build never sees it. Frame: src/dev/EditShell.astro. */
 import EditShell from '../EditShell.astro';
+import { readdirSync } from 'node:fs';
 import { languages, type Lang } from '../../lib/i18n';
 
 export const getStaticPaths = () => languages.map((lang) => ({ params: { lang } }));
 const { lang } = Astro.params as { lang: Lang };
-const sections = [['reading', 'Reading'], ['strava', 'Strava'], ['listening', 'Listening'], ['places', 'Places']];
+const sections = [['reading', 'Reading'], ['strava', 'Strava'], ['listening', 'Listening'], ['places', 'Places'], ['site', 'Colour and legal']];
+// The legal pages' own text is Markdown, edited on the Content page: link each one from the legal form.
+const legalDir = `src/content/legal/${lang}`;
+const legalPages = readdirSync(legalDir).filter((f) => f.endsWith('.md')).map((f) => ({ path: `${legalDir}/${f}`, name: f.replace(/\.md$/, '') }));
+// A few accents to start from: each one is at least 3:1 against the grey paper, enough for focus rings and markers.
+const presets = ['#7E76D0', '#3D6FD9', '#23806F', '#B07410', '#D2461F', '#B8437F', '#7A5E48', '#2B2B2B'];
 ---
 <EditShell lang={lang} current="data" title="Data">
   <div slot="nav" class="ed-group">
@@ -15,7 +21,7 @@ const sections = [['reading', 'Reading'], ['strava', 'Strava'], ['listening', 'L
   </div>
 
   <div class="ed-page" id="ed-data">
-    <p class="mono muted ed-src">src/data/reading.txt · training.json · places.txt · src/config/activities.yaml</p>
+    <p class="mono muted ed-src">src/data/reading.txt · training.json · places.txt · src/config/activities.yaml · site.yaml</p>
     <h2 class="ed-title">Data</h2>
     <ul class="ed-toc">{sections.map(([id, label]) => <li><a class="ed-chip" href={`#${id}`}>{label}</a></li>)}</ul>
 
@@ -104,6 +110,44 @@ const sections = [['reading', 'Reading'], ['strava', 'Strava'], ['listening', 'L
       </form>
       <div class="ed-rows" id="place-list"></div>
       <p class="ed-hint">New places are looked up when the site builds. Pinned places (@lat,lng) keep their pin.</p>
+    </section>
+
+    <!-- Colour and legal (src/config/site.yaml) -->
+    <section class="ed-sec" id="site" aria-labelledby="h-site">
+      <h3 class="ed-h" id="h-site">Colour and legal <small>src/config/site.yaml</small></h3>
+
+      <p class="mono ed-label">Accent colour</p>
+      <p class="ed-hint">The one colour the site uses sparingly: focus rings, link underlines, markers, the 3D light. This page shows it as you pick; the site changes when you save.</p>
+      <div class="ed-accent">
+        <label class="ed-swatch" title="Pick a colour"><input type="color" id="accent" aria-label="Accent colour"></label>
+        <input class="ed-in mono" id="accent-hex" maxlength="7" spellcheck="false" autocomplete="off" aria-label="Accent colour as hex" placeholder="#7E76D0">
+        <button type="button" class="ed-chip" id="accent-reset" hidden>Back to saved</button>
+        <span class="ed-contrast mono" id="accent-contrast"></span>
+      </div>
+      <div class="ed-presets" role="group" aria-label="Suggested colours">
+        {presets.map((c) => <button type="button" class="ed-preset" data-color={c} style={`--c:${c}`} title={c} aria-label={`Use ${c}`}></button>)}
+      </div>
+      <div class="ed-accent-demo" aria-hidden="true">
+        <span class="eyebrow">Section</span>
+        <span class="ed-demo-name">Torsten Young<i>.</i></span>
+        <span class="link">A link</span>
+        <span class="ed-demo-live"><i></i>Live</span>
+        <span class="ed-demo-focus">Focus ring</span>
+        <span class="ed-demo-select">selected text</span>
+      </div>
+
+      <p class="mono ed-label">Legal</p>
+      <p class="ed-hint">Filled into the privacy, cookie and accessibility pages. Their text: {legalPages.map((p, i) => <>{i ? ', ' : ''}<a class="link" href={`/${lang}/edit/content/#${p.path}`}>{p.name}</a></>)}.</p>
+      <div class="ed-form">
+        <label class="ed-field"><span class="mono">Owner</span><input class="ed-in" id="legal-owner" placeholder="Your name" autocomplete="off"></label>
+        <label class="ed-field"><span class="mono">Jurisdiction</span><input class="ed-in" id="legal-jurisdiction" placeholder="Canada" autocomplete="off"></label>
+        <label class="ed-field"><span class="mono">Hosting</span><input class="ed-in" id="legal-hosting" placeholder="Cloudflare, Inc." autocomplete="off"></label>
+        <div class="ed-field"><label class="mono" for="legal-updated">Last updated</label>
+          <div class="ed-inline"><input class="ed-in" type="date" id="legal-updated"><button type="button" class="ed-chip" id="legal-today">Today</button></div></div>
+        <label class="ed-field ed-wide"><span class="mono">Mailing address <small>one line each · empty = email is the contact</small></span>
+          <textarea class="ed-in ed-area" id="legal-address" rows="3" placeholder="Street 1&#10;City, Province&#10;Postal code"></textarea></label>
+        <label class="ed-check ed-wide"><input type="checkbox" id="legal-imprint"> Show an imprint (Impressum): only required for sites run from Germany or Austria</label>
+      </div>
     </section>
 
     <div class="ed-savebar idle" role="region" aria-label="Save">

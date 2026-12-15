@@ -58,7 +58,8 @@ function titleOf(p, text) {
 
 const GROUPS = [
   ['Blog', /^src\/content\/blog\//], ['Projects', /^src\/content\/projects\//],
-  ['Resume', /^src\/content\/(experience|education)\//], ['Pages and legal', /^src\/content\/(pages|legal)\//],
+  ['Resume', /^src\/content\/(experience|education)\//], ['Pages', /^src\/content\/pages\//],
+  ['Legal', /^src\/content\/legal\//],
   ['Docs', /^(docs\/|README\.md$)/], ['Settings', /^src\/config\//],
 ];
 
@@ -103,6 +104,11 @@ function checkYaml(p, text) {
 export function saveFile({ path, text }) {
   const p = editable(path);
   if (!existsSync(abs(p))) throw new Error(`No such file: ${p}. Use New to make one.`);
+  // Pages in src/content are checked against their collection's schema: one without its frontmatter (or an empty
+  // file) breaks the dev server and the build. To remove a page, delete the file in your code editor instead.
+  if (p.startsWith('src/content/') && !/^---\r?\n/.test(String(text))) {
+    throw new Error(String(text).trim() ? 'Not saved: this page needs its --- frontmatter --- at the top (title and so on)' : 'Not saved: the file would be empty. To remove a page, delete the file in your code editor.');
+  }
   checkYaml(p, String(text));
   writeKeepingEndings(abs(p), String(text));
   return { ok: true };
