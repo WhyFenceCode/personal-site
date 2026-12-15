@@ -159,8 +159,12 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
   let renderer: THREE.WebGLRenderer;
   try { renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, alpha: false, powerPreference: 'high-performance' }); }
   catch { cv.remove(); return differenceInk(host); }
-  const dpr = Math.min(devicePixelRatio || 1, touch ? 1.5 : 2);
+  // Render resolution. Desktops always render at least 2× and let the browser scale down, so 1× and 1.25×/1.5×
+  // (Windows scaling) screens get supersampled, smooth edges; up to 2.5× on denser screens. Phones render at
+  // their own density up to 2× (3× phones look the same at 2× on a screen that size, for less than half the work).
+  const dpr = touch ? Math.min(devicePixelRatio || 1, 2) : Math.min(2.5, Math.max(2, devicePixelRatio || 1));
   renderer.setPixelRatio(dpr);
+  const maxAniso = renderer.capabilities.getMaxAnisotropy();
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -251,7 +255,8 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
     const key = new THREE.PointLight(new THREE.Color(getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#ffffff'), glow, 0, 0);
     const group = new THREE.Group();
     scene.add(key, group);
-    const rt = new THREE.WebGLRenderTarget(Math.round(W * dpr), Math.round(H * dpr), { samples: touch ? 0 : 4 });
+    // Multisampled, so 3D edges are smooth (and the chrome's cut-out letter edges, through alpha to coverage).
+    const rt = new THREE.WebGLRenderTarget(Math.round(W * dpr), Math.round(H * dpr), { samples: touch ? 2 : 4 });
     const draw = (animate?: () => void) => {
       key.position.set(F.ax - W / 2, H / 2 - F.ay, fontPx * 1.4);
       group.rotation.y += ((F.ax / W - 0.5) * 0.22 - group.rotation.y) * 0.05;
@@ -265,13 +270,14 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
 
   /** Inflated metal letters. */
   function buildChrome(L: Layer): Built {
-    const { mask, md, bl, bt, bw, bh, cw, ch, S } = textMask(L, touch ? 0.4 : 0.5);
+    // The letter shapes come from this mask: at full size (rather than half) their edges follow the type closely.
+    const { mask, md, bl, bt, bw, bh, cw, ch, S } = textMask(L, touch ? 0.75 : 1);
     const blur = document.createElement('canvas'); blur.width = cw; blur.height = ch;
     const bc = blur.getContext('2d', { willReadFrequently: true })!;
     bc.filter = `blur(${Math.max(2, fontPx * S * (L.font === 'serif' ? 0.035 : 0.055))}px)`;
     bc.drawImage(mask, 0, 0);
     const bd = bc.getImageData(0, 0, cw, ch).data;
-    const segX = Math.min(touch ? 260 : 480, Math.round(cw * 0.8)), segY = Math.max(8, Math.round((segX * ch) / cw));
+    const segX = Math.min(touch ? 320 : 720, Math.round(cw * 0.6)), segY = Math.max(8, Math.round((segX * ch) / cw));
     const geo = new THREE.PlaneGeometry(bw, bh, segX, segY);
     const pos = geo.attributes.position, uv = geo.attributes.uv, depth = fontPx * 0.12;
     for (let i = 0; i < pos.count; i++) {
@@ -280,8 +286,9 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
       pos.setZ(i, inside ? Math.sqrt(Math.max(0, Math.min(1, (b - 0.45) * 2))) * depth : 0);
     }
     geo.computeVertexNormals();
-    const alpha = new THREE.CanvasTexture(mask);
-    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.16, envMapIntensity: 1.3, alphaMap: alpha, alphaTest: 0.5 });
+    const alpha = new THREE.CanvasTexture(mask); alpha.anisotropy = maxAniso;
+    // alphaToCoverage turns the hard alphaTest cut into a smooth, multisampled edge instead of stair-steps.
+    const mat = new THREE.MeshStandardMaterial({ color: 0xffffff, metalness: 1, roughness: 0.16, envMapIntensity: 1.3, alphaMap: alpha, alphaTest: 0.5, alphaToCoverage: true });
     const mesh = new THREE.Mesh(geo, mat);
     mesh.position.copy(toScene(bl + bw / 2, bt + bh / 2));
     const st = stage(L); st.group.add(mesh); st.draw();
@@ -330,7 +337,7 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
     const bg = bctx.createLinearGradient(0, 0, 256, 0);
     bg.addColorStop(0, '#000'); bg.addColorStop(0.2, '#fff'); bg.addColorStop(0.8, '#fff'); bg.addColorStop(1, '#000');
     bctx.fillStyle = bg; bctx.fillRect(0, 0, 256, 8);
-    const baseMap = new THREE.CanvasTexture(tile); baseMap.colorSpace = THREE.SRGBColorSpace; baseMap.anisotropy = 4;
+    const baseMap = new THREE.CanvasTexture(tile); baseMap.colorSpace = THREE.SRGBColorSpace; baseMap.anisotropy = maxAniso;
     const baseBump = new THREE.CanvasTexture(bump);
     for (const t of [baseMap, baseBump]) { t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; }
 
@@ -401,13 +408,15 @@ function start(cv: HTMLCanvasElement, { layers, autoplay, dive, labels }: Props)
       maxSize = Math.max(maxSize, size);
       chars.forEach((c, i) => {
         if (!c.trim()) return;
-        const face = document.createElement('canvas'); face.width = face.height = 256;
+        // The printed letter: a texture at least as big as the block will be on screen, so it stays crisp.
+        const F_PX = Math.min(1024, 2 ** Math.ceil(Math.log2(Math.max(256, size * dpr * 1.2))));
+        const face = document.createElement('canvas'); face.width = face.height = F_PX;
         const fc = face.getContext('2d')!;
-        fc.fillStyle = body; fc.fillRect(0, 0, 256, 256);
-        setFont(fc, L, 180); fc.fillStyle = L.ink; fc.textAlign = 'center'; fc.textBaseline = 'alphabetic';
+        fc.fillStyle = body; fc.fillRect(0, 0, F_PX, F_PX);
+        setFont(fc, L, F_PX * 0.7); fc.fillStyle = L.ink; fc.textAlign = 'center'; fc.textBaseline = 'alphabetic';
         const m = fc.measureText(c);
-        fc.fillText(c, 128, 128 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
-        const map = new THREE.CanvasTexture(face); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
+        fc.fillText(c, F_PX / 2, F_PX / 2 + (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2);
+        const map = new THREE.CanvasTexture(face); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso;
         // Matte faces so the letter never washes out in a highlight; a little sheen on the sides.
         // Fully matte, with little reflected light, so the printed letter stays deep black.
         const front = new THREE.MeshStandardMaterial({ color: '#ffffff', map, roughness: 1, metalness: 0, envMapIntensity: 0.2 });
