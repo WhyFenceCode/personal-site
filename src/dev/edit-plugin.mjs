@@ -1,0 +1,218 @@
+/**
+ * The /edit page: a form for the hand-kept lists (books, places, listening) that writes straight to
+ * src/data/reading.txt, src/data/places.txt and src/config/activities.yaml, plus a drop zone for the
+ * Strava export that runs scripts/strava-import.mjs on it (the upload goes to a temp file, deleted after).
+ *
+ * It's a Vite plugin with apply: 'serve', so it only exists while `pnpm dev` runs. `astro build` never
+ * loads it and nothing of it ends up in dist/. The page itself is src/dev/edit.html.
+ *
+ * Files are rewritten from the form: the comment block at the top of each .txt file is kept, everything
+ * below it is regenerated. activities.yaml is edited in place, so its comments and layout stay.
+ */
+import { readFileSync, writeFileSync, createWriteStream, rmSync, mkdtempSync, existsSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { parseDocument } from 'yaml';
+
+const file = (p) => new URL(`../${p}`, import.meta.url);
+const READING = file('data/reading.txt');
+const PLACES = file('data/places.txt');
+const ACTIVITIES = file('config/activities.yaml');
+const PAGE = file('dev/edit.html');
+const TRAINING = file('data/training.json');
+const ROOT = fileURLToPath(new URL('../../', import.meta.url));
+
+const read = (u) => readFileSync(u, 'utf8');
+/** Writes text with the line endings the file already uses (some are CRLF on Windows), so a save doesn't touch every line. */
+const write = (u, text) => {
+  const crlf = existsSync(u) && read(u).includes('\r\n');
+  writeFileSync(u, crlf ? text.replace(/\r?\n/g, '\r\n') : text);
+};
+const dataLines = (raw) => raw.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+const fields = (s) => s.split('|').map((f) => f.trim());
+// A "|" or a line break inside a value would break the one-line-per-entry format.
+const clean = (v) => String(v ?? '').replace(/[|\r\n]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** The comment block (and blank lines) at the top of a file, kept as-is on every save. */
+function header(raw) {
+  const out = [];
+  for (const l of raw.split(/\r?\n/)) { if (l.trim() && !l.trim().startsWith('#')) break; out.push(l); }
+  while (out.length && !out[out.length - 1].trim()) out.pop();
+  return out.length ? out.join('\n') + '\n\n' : '';
+}
+
+// ---- reading.txt (same rules as src/lib/lists.ts) ----
+function getReading() {
+  const r = { current: null, finished: [], want: [] };
+  for (const line of dataLines(read(READING))) {
+    const m = line.match(/^(\S+)\s+(.*)$/);
+    if (!m) continue;
+    const tag = m[1].toLowerCase();
+    const [title, author = '', progress] = fields(m[2]);
+    if (tag === 'now') {
+      if (r.current) continue; // only the first `now` is used by the site
+      const p = progress?.match(/(\d+)\s*\/\s*(\d+)/);
+      r.current = { title, author, page: p ? +p[1] : null, pages: p ? +p[2] : null };
+    } else if (tag === 'want') r.want.push({ title, author });
+    else if (/^\d{4}(-\d{2})?$/.test(tag)) r.finished.push({ title, author, finished: tag });
+  }
+  r.finished.sort((a, b) => (b.finished > a.finished ? 1 : -1));
+  return r;
+}
+function putReading(r) {
+  const book = (b) => [clean(b.title), clean(b.author)].join(' | ');
+  const out = [];
+  const c = r.current;
+  if (c && clean(c.title)) {
+    const page = parseInt(c.page, 10), pages = parseInt(c.pages, 10);
+    out.push(`now ${book(c)}${page >= 0 && pages > 0 ? ` | ${page}/${pages}` : ''}`);
+  }
+  const finished = (r.finished ?? []).filter((b) => clean(b.title) && /^\d{4}(-\d{2})?$/.test(b.finished));
+  finished.sort((a, b) => (b.finished > a.finished ? 1 : -1));
+  for (const b of finished) out.push(`${b.finished} ${book(b)}`);
+  for (const b of (r.want ?? []).filter((b) => clean(b.title))) out.push(`want ${book(b)}`);
+  write(READING, header(read(READING)) + out.join('\n') + '\n');
+}
+
+// ---- places.txt (same rules as src/lib/lists.ts) ----
+function getPlaces() {
+  return dataLines(read(PLACES)).map((line) => {
+    const [name, ...rest] = fields(line);
+    const pin = rest.find((x) => x.startsWith('@')) ?? '';
+    const year = rest.find((x) => /^\d{4}$/.test(x)) ?? '';
+    const note = rest.find((x) => x !== pin && x !== year) ?? '';
+    return { name, year, note, pin };
+  });
+}
+function putPlaces(list) {
+  const out = (list ?? []).filter((p) => clean(p.name)).map((p) => {
+    const year = /^\d{4}$/.test(clean(p.year)) ? clean(p.year) : '';
+    const pin = /^@-?[\d.]+\s*,\s*-?[\d.]+$/.test(clean(p.pin)) ? clean(p.pin) : '';
+    return [clean(p.name), year, clean(p.note), pin].filter(Boolean).join(' | ');
+  });
+  write(PLACES, header(read(PLACES)) + out.join('\n') + '\n');
+}
+
+// ---- listening, in activities.yaml ----
+function getListening() {
+  const l = parseDocument(read(ACTIVITIES)).toJS()?.listening ?? {};
+  return { song: l.nowPlaying?.song ?? '', artist: l.nowPlaying?.artist ?? '', topArtists: l.topArtists ?? [], updated: l.updated ? String(l.updated) : '' };
+}
+// A YAML scalar: plain when that reads back as the same string, double-quoted otherwise.
+const scalar = (v) => {
+  const t = String(v ?? '').trim();
+  return /^[\p{L}\p{N}][\p{L}\p{N} .'’&()!?/-]*$/u.test(t) && !/^(\d|(true|false|null|yes|no|on|off)$)/i.test(t) && !/ $/.test(t) ? t : JSON.stringify(t);
+};
+/**
+ * Rewrites only the updated / nowPlaying / topArtists lines of the listening block, keeping their trailing
+ * comments; every other line of activities.yaml stays byte for byte. Falls back to a full YAML rewrite if
+ * those lines aren't in the expected one-line form.
+ */
+function putListening(l) {
+  const now = new Date();
+  const updated = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+  const song = String(l.song ?? '').trim(), artist = String(l.artist ?? '').trim();
+  const artists = (l.topArtists ?? []).map((a) => String(a).trim()).filter(Boolean);
+  const values = {
+    updated,
+    nowPlaying: `{ song: ${JSON.stringify(song)}, artist: ${scalar(artist)} }`,
+    topArtists: `[${artists.map(scalar).join(', ')}]`,
+  };
+  const raw = read(ACTIVITIES);
+  const nl = raw.includes('\r\n') ? '\r\n' : '\n';
+  const lines = raw.split(/\r?\n/);
+  const start = lines.findIndex((x) => /^listening:\s*(#.*)?$/.test(x));
+  let end = lines.findIndex((x, i) => i > start && /^\S/.test(x) && !x.startsWith('#'));
+  if (end < 0) end = lines.length;
+  const seen = new Set();
+  if (start >= 0) for (let i = start + 1; i < end; i++) {
+    const m = lines[i].match(/^(\s+)(updated|nowPlaying|topArtists):(\s*)(.*?)(\s+#.*)?$/);
+    if (!m) continue;
+    lines[i] = `${m[1]}${m[2]}:${m[3] || ' '}${values[m[2]]}${m[5] ?? ''}`;
+    seen.add(m[2]);
+  }
+  const text = lines.join(nl);
+  const check = parseDocument(text).toJS()?.listening;
+  if (seen.size === 3 && check?.nowPlaying?.song === song && check?.nowPlaying?.artist === artist && JSON.stringify(check?.topArtists) === JSON.stringify(artists)) {
+    return writeFileSync(ACTIVITIES, text);
+  }
+  const doc = parseDocument(raw);
+  doc.setIn(['listening', 'updated'], updated);
+  doc.setIn(['listening', 'nowPlaying'], doc.createNode({ song, artist }, { flow: true }));
+  const seq = doc.createNode(artists); seq.flow = true;
+  doc.setIn(['listening', 'topArtists'], seq);
+  write(ACTIVITIES, doc.toString({ lineWidth: 0, flowCollectionPadding: false }));
+}
+
+// ---- Strava: what's imported now, and running the import on an uploaded export ----
+function getTraining() {
+  const source = parseDocument(read(ACTIVITIES)).toJS()?.training?.source ?? 'static';
+  const t = existsSync(TRAINING) ? JSON.parse(read(TRAINING)) : {};
+  return { source, importedAt: t.importedAt ?? null, lastActivity: t.lastActivity ?? null, longest: t.longest ?? null };
+}
+/** Streams the upload to a temp file (exports with GPS files run to hundreds of MB), imports it, deletes it. */
+function importStrava(req, ext, miles) {
+  const dir = mkdtempSync(join(tmpdir(), 'strava-'));
+  const path = join(dir, `export.${ext}`);
+  const done = () => rmSync(dir, { recursive: true, force: true });
+  return new Promise((resolve) => {
+    const out = createWriteStream(path);
+    req.pipe(out);
+    req.on('error', () => { done(); resolve({ ok: false, log: 'Upload failed.' }); });
+    out.on('finish', () => {
+      const args = [join(ROOT, 'scripts/strava-import.mjs'), path, ...(miles ? ['--miles'] : [])];
+      execFile(process.execPath, args, { cwd: ROOT }, (err, stdout, stderr) => {
+        done();
+        resolve({ ok: !err, log: (stdout + stderr).trim() });
+      });
+    });
+  });
+}
+
+const handlers = { reading: putReading, places: putPlaces, listening: putListening };
+
+/** @returns {import('vite').Plugin} */
+export function devEdit() {
+  return {
+    name: 'dev-edit',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use((req, res, next) => {
+        const url = new URL(req.url ?? '/', 'http://x');
+        const send = (code, body, type = 'application/json') => {
+          res.statusCode = code;
+          res.setHeader('Content-Type', `${type}; charset=utf-8`);
+          res.setHeader('Cache-Control', 'no-store');
+          res.end(type === 'application/json' ? JSON.stringify(body) : body);
+        };
+        if (url.pathname === '/edit' || url.pathname === '/edit/') return send(200, read(PAGE), 'text/html');
+        if (!url.pathname.startsWith('/edit/api')) return next();
+        // Only this page may write: another site open in the browser can't post here, because it would have
+        // to send a non-form content type from a different origin, which the browser won't do without asking us first.
+        const origin = req.headers.origin;
+        const sameOrigin = !origin || origin === `http://${req.headers.host}`;
+
+        if (req.method === 'GET' && url.pathname === '/edit/api') {
+          try { return send(200, { reading: getReading(), places: getPlaces(), listening: getListening(), training: getTraining() }); }
+          catch (e) { return send(500, { error: String(e) }); }
+        }
+        const kind = url.pathname.slice('/edit/api/'.length);
+        if (req.method === 'POST' && kind === 'strava') {
+          const ext = url.searchParams.get('type') === 'csv' ? 'csv' : 'zip';
+          if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });
+          return importStrava(req, ext, url.searchParams.has('miles')).then((r) => send(r.ok ? 200 : 400, { ...r, training: getTraining() }));
+        }
+        if (req.method !== 'POST' || !handlers[kind]) return send(404, { error: 'not found' });
+        if (!sameOrigin || !String(req.headers['content-type']).startsWith('application/json')) return send(403, { error: 'forbidden' });
+        let body = '';
+        req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
+        req.on('end', () => {
+          try { handlers[kind](JSON.parse(body)); send(200, { ok: true }); }
+          catch (e) { send(400, { error: String(e) }); }
+        });
+      });
+    },
+  };
+}

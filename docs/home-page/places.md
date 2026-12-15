@@ -6,6 +6,8 @@ the list beside it) turns it accent and turns the globe to face it. The dots are
 the globe is drawn in the browser from them: no map service or tiles load in visitors' browsers.
 
 ## The file: `src/data/places.txt`
+You can also add places on [the edit page](edit-page.md).
+
 ```text
 Lisbon, Portugal | 2024 | First film camera
 Tokyo, Japan | 2023

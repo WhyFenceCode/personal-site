@@ -1,6 +1,6 @@
 # Listening
 
-Hand-entered, so it only changes when you want it to.
+Hand-entered, so it only changes when you want it to. [The edit page](edit-page.md) has a form for it.
 
 ## Setup
 In `src/config/activities.yaml`:

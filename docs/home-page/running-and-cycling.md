@@ -21,7 +21,7 @@ into a small summary the site reads when it builds.
    (profile picture → Settings → My Account), scroll to *Download or Delete Your Account*, click
    **Get Started**, then **Request Your Archive** under step 2. Strava emails a download link for a `.zip`,
    usually within a few hours.
-2. **Import it**, from the project folder:
+2. **Import it**: drop the `.zip` on [the edit page](edit-page.md), or from the project folder:
    ```bash
    pnpm strava:import ~/Downloads/export_12345678.zip
    ```

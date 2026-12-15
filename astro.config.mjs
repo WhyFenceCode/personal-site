@@ -13,6 +13,7 @@ import { execSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import remarkDirective from 'remark-directive';
 import { remarkEmbeds } from './src/lib/embeds.mjs';
+import { devEdit } from './src/dev/edit-plugin.mjs';
 
 const site = parse(readFileSync(new URL('./src/config/site.yaml', import.meta.url), 'utf8'));
 // A fingerprint of the Markdown plugins' code (see markdown below).
@@ -72,5 +73,6 @@ export default defineConfig({
     remarkPlugins: [remarkDirective, remarkSiteTokens(site), remarkSiteLinks({ lang: site.languages[0], repo }), [remarkEmbeds, { version: pluginsVersion }]],
     rehypePlugins: [rehypeBlogDemote, rehypeHeadingIds, rehypeBlogAnchors],
   },
-  vite: { plugins: [tailwindcss()] },
+  // devEdit: the /edit page for books, places, listening and the Strava import. Dev server only (src/dev/edit-plugin.mjs).
+  vite: { plugins: [tailwindcss(), devEdit()] },
 });
