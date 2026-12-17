@@ -46,6 +46,20 @@ const singleSitemap = {
   },
 };
 
+// Link preview cards: after the build, one 1200×630 PNG per page at /og/<path>.png with the page's name in the
+// site's style (src/lib/og.mjs). Base.astro points og:image at it.
+/** @type {import('astro').AstroIntegration} */
+const ogCardsIntegration = {
+  name: 'og-cards',
+  hooks: {
+    'astro:build:done': async ({ dir, logger }) => {
+      const { ogCards } = await import('./src/lib/og.mjs');
+      const n = await ogCards(fileURLToPath(dir), { name: site.name, accent: site.theme.accent, url: site.url });
+      logger.info(`${n} link preview cards`);
+    },
+  },
+};
+
 export default defineConfig({
   site: site.url,
   integrations: [
@@ -60,6 +74,7 @@ export default defineConfig({
         : undefined,
     }),
     singleSitemap, // must come after sitemap()
+    ogCardsIntegration,
     // The editor at /<lang>/edit (data) and /<lang>/edit/content (Markdown): `pnpm dev` only, never in a build.
     devEditor(),
   ],

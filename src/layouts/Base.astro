@@ -15,8 +15,8 @@ import Footer from '../components/Footer.astro';
 import Loader from '../components/Loader.astro';
 import CookieBanner from '../components/CookieBanner.astro';
 import Banner from '../components/Banner.astro';
-import { existsSync } from 'node:fs';
 import { site } from '../lib/config';
+import { ogPath, OG } from '../lib/og.mjs';
 import { analyticsScript } from '../lib/analytics';
 import { languages, t, switchPath, type Lang } from '../lib/i18n';
 
@@ -29,7 +29,6 @@ const desc = description ?? t(lang, 'meta.description');
 const analytics = analyticsScript();
 const needsConsent = !!analytics && site.analytics.consent;
 const showBanner = site.banner.enabled && (site.banner.pages === 'all' || page === 'home');
-const portraitOk = site.portrait.enabled && existsSync(`public${site.portrait.src}`);
 const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.site ?? site.url).href;
 ---
 <!doctype html>
@@ -52,7 +51,13 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
     <meta property="og:description" content={desc} />
     <meta property="og:type" content={ogType} />
     <meta property="og:url" content={canonical} />
-    {portraitOk && <meta property="og:image" content={new URL(site.portrait.src, Astro.site ?? site.url).href} />}
+    {/* The link preview: a card with this page's name in the site's style, made after the build (src/lib/og.mjs). */}
+    <meta property="og:image" content={new URL(ogPath(Astro.url.pathname), Astro.site ?? site.url).href} />
+    <meta property="og:image:width" content={String(OG.width)} />
+    <meta property="og:image:height" content={String(OG.height)} />
+    <meta property="og:image:alt" content={title ?? site.name} />
+    <meta property="og:site_name" content={site.name} />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#161616" />
     <style is:inline set:html={`:root{--accent:${site.theme.accent}}`} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
