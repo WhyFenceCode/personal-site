@@ -23,7 +23,12 @@ const { lang, scope } = Astro.props;
       <div class="ed-chips">
         <button type="button" class="ed-chip" id="image-btn" disabled title="Add an image next to this file and put it at the cursor. You can also drop one on the editor.">Image…</button>
         <input type="file" id="image-file" accept="image/*" hidden>
-        <button type="button" class="ed-chip" id="preview-btn" aria-pressed="true" title="Show the page beside the editor">Preview</button>
+      </div>
+      <div class="ed-seg" id="preview-mode" role="radiogroup" aria-label="Preview">
+        <span class="mono">Preview</span>
+        <button type="button" role="radio" data-mode="none" title="Just the editor">None</button>
+        <button type="button" role="radio" data-mode="beside" title="The page beside the editor">Beside</button>
+        <button type="button" role="radio" data-mode="below" title="The page under the editor, below the fold: scroll down to it">Below</button>
       </div>
       <button type="button" class="btn ed-btn" id="save" disabled title="Ctrl/⌘+S">Save</button>
     </div>
@@ -62,6 +67,7 @@ const { lang, scope } = Astro.props;
       <div class="ed-pane" id="editor-pane">
         <div class="ed-pane-bar">
           <span class="mono muted" id="words"></span>
+          <button type="button" class="ed-chip ed-addfield" id="fields-btn" hidden title="Add a frontmatter field as a blank to fill in">+ Field</button>
           <span class="ed-chips" id="md-tools">
             <button type="button" class="ed-icon" data-md="**" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
             <button type="button" class="ed-icon" data-md="_" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
@@ -69,7 +75,7 @@ const { lang, scope } = Astro.props;
             <button type="button" class="ed-icon" data-md="h2" title="Heading" aria-label="Heading">H</button>
           </span>
         </div>
-        <textarea class="ed-text" id="text" spellcheck="true" aria-label="File contents"></textarea>
+        <div class="ed-textwrap"><textarea class="ed-text" id="text" spellcheck="true" aria-label="File contents"></textarea></div>
       </div>
       <div class="ed-pane ed-preview">
         <div class="ed-pane-bar">

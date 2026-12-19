@@ -47,6 +47,7 @@ addEventListener('keydown', (e) => {
 /** Sets a status line: kind '' (neutral), 'ok' or 'err'. */
 export function setStatus(node, text, kind = '') {
   node.textContent = text;
+  node.title = text;
   node.classList.toggle('ed-ok', kind === 'ok');
   node.classList.toggle('ed-err', kind === 'err');
 }

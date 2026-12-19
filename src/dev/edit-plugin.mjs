@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDocument, parse } from 'yaml';
-import { listFiles, readFile, saveFile, newFile, uploadImage } from './edit-content.mjs';
+import { listFiles, readFile, saveFile, newFile, uploadImage, listModels, uploadModel } from './edit-content.mjs';
 
 const file = (p) => new URL(`../${p}`, import.meta.url);
 const READING = file('data/reading.txt');
@@ -377,6 +377,12 @@ function devEdit() {
         if (req.method === 'GET' && (kind === 'files' || kind === 'file')) {
           try { return send(200, kind === 'files' ? listFiles(lang) : readFile(url.searchParams.get('path'), lang)); }
           catch (e) { return send(400, { error: e.message }); }
+        }
+        if (req.method === 'GET' && kind === 'models') return send(200, { models: listModels() });
+        if (req.method === 'POST' && kind === 'model') {
+          if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });
+          return Promise.resolve().then(() => uploadModel(req, url.searchParams.get('name')))
+            .then((r) => send(200, r), (e) => send(400, { error: e.message }));
         }
         if (req.method === 'POST' && kind === 'image') {
           if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });

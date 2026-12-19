@@ -169,3 +169,27 @@ export function uploadImage(req, rel, name) {
     stream.on('error', reject);
   });
 }
+
+/* ---------- 3D models (public/models/), for a project's card ---------- */
+const MODELS = 'public/models';
+/** The .glb files in public/models/, as the paths a project's `model:` takes (/models/foil.glb). */
+export function listModels() {
+  return existsSync(abs(MODELS)) ? readdirSync(abs(MODELS)).filter((f) => /\.(glb|gltf)$/i.test(f)).sort().map((f) => `/models/${f}`) : [];
+}
+/** Saves an uploaded .glb in public/models/ (never over another) and returns its path for `model:`. */
+export function uploadModel(req, name) {
+  const file = String(name ?? '').toLowerCase().replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '');
+  if (!/\.glb$/.test(file)) throw new Error('Only .glb models (glTF binary). See the 3D models doc for exporting one.');
+  mkdirSync(abs(MODELS), { recursive: true });
+  let out = file;
+  for (let i = 2; existsSync(join(abs(MODELS), out)); i++) out = file.replace(/(\.\w+)$/, `-${i}$1`);
+  const dest = join(abs(MODELS), out);
+  return new Promise((resolve, reject) => {
+    let size = 0;
+    const stream = createWriteStream(dest);
+    req.on('data', (c) => { size += c.length; if (size > 50e6) { req.destroy(); stream.destroy(); rmSync(dest, { force: true }); reject(new Error('Models can be 50 MB at most (keep them under ~2 MB: see the 3D models doc).')); } });
+    req.pipe(stream);
+    stream.on('finish', () => resolve({ path: `/models/${out}` }));
+    stream.on('error', reject);
+  });
+}

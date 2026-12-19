@@ -3,6 +3,7 @@
 // edit-content.mjs). The file list lives in the sidebar, outside the page's own root, so both are looked up.
 import { el, api, post, lang, register, markSaved, setStatus } from './edit-common.js';
 import { legalForm } from './edit-site.js';
+import { frontmatterFields } from './edit-fields.js';
 
 export async function initContent(root) {
   const $ = (s) => document.querySelector(s);
@@ -22,6 +23,8 @@ export async function initContent(root) {
     words();
   };
   register({ dirty, save });
+  // Blanks in the frontmatter («Date») drawn as chips that open a picker, and "+ Field" (edit-fields.js).
+  const fields = frontmatterFields({ text, current: () => current, sync: () => sync(), status: (t, k) => status(t, k), addImage: uploadImageFile });
 
   /* ---------- The file list, in the sidebar ---------- */
   async function loadList() { list = await (await fetch(api('files'))).json(); renderList(); }
@@ -65,11 +68,12 @@ export async function initContent(root) {
     $('#path').textContent = out.path; $('#path').title = out.path;
     const md = out.path.endsWith('.md');
     $('#image-btn').disabled = !md;
-    $('#image-btn').hidden = $('#preview-btn').hidden = false;
+    $('#image-btn').hidden = $('#preview-mode').hidden = false;
     $('#md-tools').hidden = !md;
     text.spellcheck = md;
     history.replaceState(history.state, '', `#${out.path}`);
     setPreview(out.url);
+    fields.opened();
     renderList(); sync();
     text.focus({ preventScroll: true }); text.setSelectionRange(0, 0); text.scrollTop = 0;
     // Bring the editor up under the site header if the page title is still filling the screen (after the router's
@@ -87,7 +91,7 @@ export async function initContent(root) {
     current = null; saved = ''; text.value = '';
     $('#split').hidden = true; $('#blank').hidden = false;
     $('#path').textContent = 'src/config/site.yaml · legal'; $('#path').title = '';
-    $('#image-btn').hidden = $('#preview-btn').hidden = true; // nothing to add an image to or preview
+    $('#image-btn').hidden = $('#preview-mode').hidden = $('#fields-btn').hidden = true; // nothing to add an image to or preview
     history.replaceState(history.state, '', '#details');
     renderList(); sync();
   }
@@ -98,6 +102,11 @@ export async function initContent(root) {
       const r = await details.save();
       if (!r.ok) { status(`Details not saved: ${r.error}`, 'err'); $('#save').disabled = false; return; }
       if (!fileDirty()) { sync(); status('Saved the details to site.yaml', 'ok'); return; }
+    }
+    const left = fields.left();
+    if (left.length) {
+      status(`Fill in or remove: ${left.join(', ')}`, 'err');
+      $('#save').disabled = false; return;
     }
     const value = text.value;
     markSaved();
@@ -166,23 +175,47 @@ export async function initContent(root) {
     try { $('#preview').contentWindow.location.reload(); } catch { $('#preview').src = previewUrl; }
   }
   $('#reload').onclick = reloadPreview;
-  const showPreview = (on) => {
-    $('#split').classList.toggle('solo', !on);
-    $('#preview-btn').setAttribute('aria-pressed', String(on));
-    localStorage.setItem('edit.preview', on ? '1' : '0');
+  // None, beside the editor, or below it (under the fold: the editor keeps the screen, scroll down to the page).
+  const MODES = ['none', 'beside', 'below'];
+  function previewMode(mode) {
+    const split = $('#split');
+    for (const m of MODES) split.classList.toggle(m, m === mode);
+    for (const b of document.querySelectorAll('#preview-mode [data-mode]')) {
+      const on = b.dataset.mode === mode;
+      b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
+    }
+    localStorage.setItem('edit.preview', mode);
+  }
+  for (const b of document.querySelectorAll('#preview-mode [data-mode]')) b.onclick = () => previewMode(b.dataset.mode);
+  // Arrow keys move along the switch, as in any radio group.
+  $('#preview-mode').onkeydown = (e) => {
+    const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d) return;
+    e.preventDefault();
+    const now = MODES.indexOf(localStorage.getItem('edit.preview'));
+    const next = MODES[(now + d + MODES.length) % MODES.length];
+    previewMode(next); $(`#preview-mode [data-mode="${next}"]`).focus();
   };
-  $('#preview-btn').onclick = () => showPreview($('#split').classList.contains('solo'));
-  showPreview(localStorage.getItem('edit.preview') !== '0');
+  const was = localStorage.getItem('edit.preview'); // older versions stored '1' / '0'
+  previewMode(MODES.includes(was) ? was : was === '0' ? 'none' : 'beside');
 
   /* ---------- Images: the button, dropping one on the editor, or pasting one ---------- */
-  async function addImage(file) {
-    if (!current?.path.endsWith('.md')) return;
+  /** Saves the image next to the open file; returns the path to write in it (./images/x.jpg), or null. */
+  async function uploadImageFile(file) {
+    if (!current?.path.endsWith('.md')) return null;
     status(`Adding ${file.name || 'the image'}…`);
     const name = file.name || `pasted-${Date.now()}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
     markSaved();
     const res = await fetch(api('image', { path: current.path, name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
     const out = await res.json();
-    if (!res.ok) { status(out.error, 'err'); return; }
+    if (!res.ok) { status(out.error, 'err'); return null; }
+    status(`Added ${out.ref}`, 'ok');
+    return out.ref;
+  }
+  async function addImage(file) {
+    const ref = await uploadImageFile(file);
+    if (!ref) return;
+    const out = { ref };
     // An image is a block of its own: put it on a new line after the one the cursor is on.
     const { value } = text;
     let at = value.indexOf('\n', text.selectionEnd);
@@ -244,7 +277,8 @@ export async function initContent(root) {
     dialog.close();
     await loadList();
     await open(r.path, { force: true });
-    status(`Created ${r.path}`, 'ok');
+    fields.scaffold(); // the empty values become blanks to fill in
+    status(fields.left().length ? `Created ${r.path}: fill in the highlighted fields, then save` : `Created ${r.path}`, 'ok');
   };
 
   }

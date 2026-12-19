@@ -1,0 +1,343 @@
+// Frontmatter fields for the content editor (edit-content.js): blanks to fill in, shown as chips in the text.
+//
+// A blank is «Label» in the frontmatter, e.g. `date: «Date»`. The editor draws a chip over it; clicking it (or Enter
+// with the cursor in it) opens a picker for that field: a date picker, a choice of values, the card image… and the
+// picked value replaces the blank. "+ Field" adds a field the file doesn't have yet, as a blank. A file can't be
+// saved while a blank is left (the build would fail on it); remove a field from its picker instead.
+// The fields mirror the collections' schemas in src/content.config.ts.
+import { el, api, setStatus } from './edit-common.js';
+
+/* ---------- The fields of each kind of file ---------- */
+const BLOG = [
+  { key: 'title', label: 'Title', kind: 'text', need: true },
+  { key: 'date', label: 'Date', kind: 'date', need: true, hint: 'Published on; newest posts come first' },
+  { key: 'updated', label: 'Updated', kind: 'date', hint: 'When you last changed it a lot' },
+  { key: 'summary', label: 'Summary', kind: 'long', need: true, hint: 'One or two lines: on the blog page and in link previews' },
+  { key: 'cover', label: 'Cover image', kind: 'header', hint: 'The image at the top of the post and on its card' },
+  { key: 'coverAlt', label: 'Describe the image', kind: 'text', hint: 'For screen readers: what the cover shows' },
+  { key: 'tags', label: 'Tags', kind: 'list', hint: 'For the filter on the blog page' },
+  { key: 'draft', label: 'Draft', kind: 'bool', hint: 'Drafts only show under pnpm dev' },
+];
+const ARTS = ['orbit', 'strata', 'tidal', 'ledger', 'arc', 'meridian', 'portrait', 'harbour'];
+const PROJECTS = [
+  { key: 'title', label: 'Title', kind: 'text', need: true },
+  { key: 'year', label: 'Year', kind: 'year', need: true },
+  { key: 'kind', label: 'Kind', kind: 'text', need: true, hint: 'A label on the card, e.g. "Web app"' },
+  { key: 'category', label: 'Category', kind: 'text', need: true, hint: 'For the filter on the projects page' },
+  { key: 'role', label: 'Role', kind: 'text', need: true, hint: 'What you did, e.g. "Lead engineer"' },
+  { key: 'client', label: 'Client', kind: 'text' },
+  { key: 'stack', label: 'Stack', kind: 'list', hint: 'Tools and languages' },
+  { key: 'services', label: 'Services', kind: 'list' },
+  { key: 'summary', label: 'Summary', kind: 'long', need: true, hint: 'One line, on the card and in link previews' },
+  { key: 'cover', label: 'Card image', kind: 'header', hint: 'What the project card and page show: an image, a 3D model, the live site or art' },
+  { key: 'model', label: '3D model', kind: 'model', hint: 'A .glb in public/models/ to spin on the card' },
+  { key: 'live', label: 'Live site', kind: 'url', hint: 'The site itself: "Visit the site", screenshot and live preview' },
+  { key: 'repo', label: 'GitHub repo', kind: 'text', hint: 'owner/name of a public repo' },
+  { key: 'showcase', label: 'Top of the page', kind: 'enum', options: ['site', 'repo', 'none'], hint: 'site = the browser frame, repo = the repo viewer (needs repo), none' },
+  { key: 'art', label: 'Placeholder art', kind: 'enum', options: ARTS, hint: 'Drawn when there is no cover, model or screenshot' },
+  { key: 'featured', label: 'Featured', kind: 'bool', hint: 'Featured projects come first on the home page' },
+  { key: 'order', label: 'Order', kind: 'number', hint: 'Lower comes first (default 100)' },
+  { key: 'preview', label: 'Live preview', kind: 'bool', hint: 'No = never offer the interactive preview' },
+];
+const EXPERIENCE = [
+  { key: 'company', label: 'Company', kind: 'text', need: true },
+  { key: 'role', label: 'Role', kind: 'text', need: true },
+  { key: 'location', label: 'Location', kind: 'text' },
+  { key: 'start', label: 'Start', kind: 'month', need: true },
+  { key: 'end', label: 'End', kind: 'month', hint: 'Leave out for "now"' },
+  { key: 'tags', label: 'Tags', kind: 'list' },
+];
+const EDUCATION = [
+  { key: 'title', label: 'Title', kind: 'text', need: true, hint: 'Degree or certificate' },
+  { key: 'institution', label: 'Institution', kind: 'text', need: true },
+  { key: 'kind', label: 'Kind', kind: 'enum', options: ['degree', 'exchange', 'certificate', 'course'] },
+  { key: 'start', label: 'Start', kind: 'month' },
+  { key: 'end', label: 'End', kind: 'month', need: true, hint: 'For a certificate: when you got it' },
+  { key: 'grade', label: 'Grade', kind: 'text' },
+  { key: 'highlight', label: 'Highlight', kind: 'text', hint: 'The one line on the home page' },
+  { key: 'courses', label: 'Courses', kind: 'list' },
+  { key: 'url', label: 'Verify link', kind: 'url' },
+  { key: 'expires', label: 'Expires', kind: 'month' },
+  { key: 'featured', label: 'Featured', kind: 'bool' },
+  { key: 'order', label: 'Order', kind: 'number' },
+];
+const PAGES = [
+  { key: 'title', label: 'Title', kind: 'text', need: true },
+  { key: 'description', label: 'Description', kind: 'long' },
+  { key: 'lead', label: 'Lead', kind: 'long', hint: 'The intro line under the title' },
+];
+const LEGAL = [{ key: 'title', label: 'Title', kind: 'text', need: true }, { key: 'order', label: 'Order', kind: 'number' }];
+const KINDS = [
+  [/^src\/content\/blog\//, BLOG], [/^src\/content\/projects\//, PROJECTS], [/^src\/content\/experience\//, EXPERIENCE],
+  [/^src\/content\/education\//, EDUCATION], [/^src\/content\/pages\//, PAGES], [/^src\/content\/legal\//, LEGAL],
+];
+export const fieldsOf = (path) => KINDS.find(([r]) => r.test(path ?? ''))?.[1] ?? null;
+
+/* ---------- YAML values ---------- */
+const RESERVED = /^(true|false|yes|no|on|off|null|~)$/i;
+/** A string as YAML: bare when that reads back as the same string, otherwise in double quotes. */
+export function yamlStr(s, inFlow = false) {
+  s = String(s).trim();
+  const bare = s && /^[\p{L}_(]/u.test(s) && !/[:#]\s|[:#]$|\s#|["'\n\t]|^[-?:,[\]{}#&*!|>%@`]/u.test(s) && !RESERVED.test(s) && !(inFlow && /[,[\]{}]/.test(s));
+  return bare ? s : JSON.stringify(s);
+}
+const yamlList = (s) => `[${String(s).split(',').map((x) => x.trim()).filter(Boolean).map((x) => yamlStr(x, true)).join(', ')}]`;
+
+/* ---------- Where things are in the text ---------- */
+const BLANK = /«([^«»\n]{1,60})»/g;
+/** The frontmatter's text range (between the --- lines), or null. */
+function frontmatter(value) {
+  const m = value.match(/^---\n([\s\S]*?)\n---(\n|$)/);
+  return m ? { start: 4, end: 4 + m[1].length } : null;
+}
+/** Every blank in the frontmatter: where it is, its label, and the field on its line. */
+function blanksIn(value, fields) {
+  const fm = frontmatter(value);
+  if (!fm) return [];
+  const out = [];
+  for (const m of value.slice(fm.start, fm.end).matchAll(BLANK)) {
+    const start = fm.start + m.index;
+    const lineStart = value.lastIndexOf('\n', start - 1) + 1;
+    const key = value.slice(lineStart, start).match(/^\s*(?:-\s+)?([\w-]+)\s*:/)?.[1];
+    const field = fields?.find((f) => f.key === key) ?? { key, label: m[1], kind: 'text' };
+    out.push({ start, end: start + m[0].length, label: m[1], field });
+  }
+  return out;
+}
+/** The keys the frontmatter has (top level only). */
+const keysIn = (value) => {
+  const fm = frontmatter(value);
+  return fm ? [...value.slice(fm.start, fm.end).matchAll(/^([\w-]+)\s*:/gm)].map((m) => m[1]) : [];
+};
+/** The whole line (and its indented or "- " continuation lines) of a top-level key: [start, end) including the newline. */
+function lineOf(value, key) {
+  const fm = frontmatter(value);
+  if (!fm) return null;
+  const m = value.slice(fm.start, fm.end + 1).match(new RegExp(`^${key}\\s*:.*\\n(?:(?:[ \\t]+|- ).*\\n)*`, 'm'));
+  return m ? [fm.start + m.index, fm.start + m.index + m[0].length] : null;
+}
+
+const ICON = { date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+
+/**
+ * Sets up the blanks for the editor's textarea.
+ * ctx: { text, current() (the open file or null), sync(), status(text, kind), addImage(file) → ref }
+ */
+export function frontmatterFields(ctx) {
+  const { text } = ctx;
+  const fields = () => fieldsOf(ctx.current()?.path);
+
+  /* ---- The chips: a copy of the text laid over the textarea, everything but the blanks see-through ---- */
+  const wrap = text.parentElement;
+  const marks = el('div', { className: 'ed-marks', ariaHidden: 'true' });
+  const inner = el('div', { className: 'ed-marks-in' });
+  marks.append(inner); wrap.append(marks);
+  let blanks = [];
+  function draw() {
+    blanks = ctx.current() ? blanksIn(text.value, fields()) : [];
+    if (!blanks.length) { inner.replaceChildren(); marks.hidden = true; return; }
+    marks.hidden = false;
+    let html = '', at = 0;
+    blanks.forEach((b, i) => {
+      html += esc(text.value.slice(at, b.start));
+      html += `<span class="ed-fill" data-i="${i}" data-kind="${b.field.kind}" title="${esc(b.field.hint ?? `Fill in ${b.field.label}`)}"><i data-icon="${ICON[b.field.kind] ?? '✎'}">«</i>${esc(b.label)}<i>»</i></span>`;
+      at = b.end;
+    });
+    inner.innerHTML = html + esc(text.value.slice(at)) + '\n';
+    place();
+  }
+  // Same box as the textarea's text: its width without the scrollbar, scrolled along with it.
+  function place() {
+    inner.style.width = `${text.clientWidth}px`;
+    inner.style.transform = `translate(${-text.scrollLeft}px, ${-text.scrollTop}px)`;
+  }
+  text.addEventListener('input', draw);
+  text.addEventListener('scroll', () => { place(); close(); });
+  new ResizeObserver(place).observe(text);
+  inner.addEventListener('mousedown', (e) => {
+    const chip = e.target.closest('.ed-fill');
+    if (!chip) return;
+    e.preventDefault();
+    openPicker(blanks[+chip.dataset.i], chip);
+  });
+  // Enter with the cursor in a blank opens its picker.
+  text.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    const i = blanks.findIndex((b) => text.selectionStart > b.start && text.selectionStart < b.end);
+    if (i < 0) return;
+    e.preventDefault();
+    openPicker(blanks[i], inner.querySelector(`[data-i="${i}"]`));
+  });
+
+  /* ---- Editing the text (through the browser's own undo) ---- */
+  function replace(start, end, s) {
+    text.focus({ preventScroll: true });
+    text.setSelectionRange(start, end);
+    document.execCommand('insertText', false, s);
+    draw(); ctx.sync();
+  }
+  /** Opens the picker of the blank that starts at or after `from` on the same line, after the text has been redrawn. */
+  function openNext(from) {
+    requestAnimationFrame(() => {
+      const i = blanks.findIndex((b) => b.start >= from && !text.value.slice(from, b.start).includes('\n'));
+      if (i >= 0) openPicker(blanks[i], inner.querySelector(`[data-i="${i}"]`));
+    });
+  }
+  const setValue = (b, v) => { replace(b.start, b.end, v); close(); text.setSelectionRange(b.start + v.length, b.start + v.length); };
+  /** Swaps the blank's whole line for other lines (which may hold blanks of their own; the first one opens). */
+  function setLines(b, lines) {
+    const [s, e] = lineOf(text.value, b.field.key) ?? [b.start, b.end];
+    close();
+    replace(s, e, lines);
+    if (lines.includes('«')) openNext(s);
+  }
+  /** The card choice: a blank for that field in place of the choice, or, if the file has it already, just drop the choice. */
+  function swap(b, key, label) {
+    if (!keysIn(text.value).includes(key)) return setLines(b, `${key}: «${label}»\n`);
+    setLines(b, '');
+    ctx.status(`This file already has ${key}: change it on its own line`, 'ok');
+  }
+  /** Adds a field the file doesn't have, in the schema's order, as a blank, and opens its picker. */
+  function addField(f) {
+    const all = fields(), have = keysIn(text.value);
+    const before = all.slice(0, all.indexOf(f)).reverse().find((x) => have.includes(x.key));
+    const fm = frontmatter(text.value);
+    const at = before ? lineOf(text.value, before.key)[1] : fm ? fm.start : 0;
+    const line = `${f.key}: «${f.label}»\n`;
+    close();
+    replace(at, at, fm ? line : `---\n${line}---\n\n`);
+    openNext(fm ? at : 4);
+  }
+
+  /* ---- The picker: a small card under the chip ---- */
+  let pop = null;
+  function close() { pop?.remove(); pop = null; document.removeEventListener('mousedown', outside, true); }
+  const outside = (e) => { if (pop && !pop.contains(e.target) && !e.target.closest?.('.ed-fill, #fields-btn')) close(); };
+  function popAt(anchor, ...kids) {
+    close();
+    pop = el('div', { className: 'ed-pop', role: 'dialog' }, ...kids);
+    pop.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); text.focus(); } });
+    document.body.append(pop);
+    const r = anchor.getBoundingClientRect(), w = pop.offsetWidth;
+    pop.style.left = `${Math.max(12, Math.min(r.left, innerWidth - w - 12)) + scrollX}px`;
+    const below = r.bottom + 8 + pop.offsetHeight < innerHeight;
+    pop.style.top = `${(below ? r.bottom + 8 : Math.max(12, r.top - 8 - pop.offsetHeight)) + scrollY}px`;
+    document.addEventListener('mousedown', outside, true);
+    requestAnimationFrame(() => pop?.querySelector('input, textarea, button.ed-pick')?.focus());
+  }
+  const head = (f) => el('div', { className: 'ed-pop-head' },
+    el('p', { className: 'mono', textContent: f.label }),
+    el('code', { textContent: `${f.key}:` }),
+    f.hint && el('p', { className: 'ed-hint', textContent: f.hint }));
+  const removeBtn = (b) => el('button', { type: 'button', className: 'ed-chip', textContent: 'Remove field', title: 'Take this line out of the frontmatter', onclick: () => setLines(b, '') });
+  const actions = (b, ...kids) => el('div', { className: 'ed-pop-acts' }, b.field.need ? null : removeBtn(b), el('span', { style: 'flex:1' }), ...kids);
+  const pick = (label, on, sub) => el('button', { type: 'button', className: 'ed-pick', onclick: on }, el('b', { textContent: label }), sub && el('span', { textContent: sub }));
+
+  /** An input with an Apply button; Enter applies (Ctrl/⌘+Enter in a text box). */
+  function inputPicker(b, input, toValue) {
+    const apply = () => { const v = toValue(input.value); if (v != null) setValue(b, v); };
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && (input.tagName !== 'TEXTAREA' || e.ctrlKey || e.metaKey)) { e.preventDefault(); apply(); }
+    });
+    return [input, actions(b, el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Apply', onclick: apply }))];
+  }
+  const today = () => new Date().toLocaleDateString('sv');
+  const KIND = {
+    text: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: b.field.label }), (v) => (v.trim() ? yamlStr(v) : null)),
+    url: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'url', placeholder: 'https://' }), (v) => (/^https?:\/\/\S+$/.test(v.trim()) ? v.trim() : (ctx.status('That needs to be a full address, starting with https://', 'err'), null))),
+    long: (b) => inputPicker(b, el('textarea', { className: 'ed-in ed-area', rows: 3, placeholder: 'Ctrl/⌘+Enter to apply' }), (v) => (v.trim() ? yamlStr(v.replace(/\s*\n\s*/g, ' ')) : null)),
+    list: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: 'Comma, separated, values' }), yamlList),
+    date: (b) => {
+      const input = el('input', { className: 'ed-in', type: 'date', value: today() });
+      const [i, acts] = inputPicker(b, input, (v) => v || null);
+      acts.prepend(el('button', { type: 'button', className: 'ed-chip', textContent: 'Today', onclick: () => setValue(b, today()) }));
+      return [i, acts];
+    },
+    month: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'month', value: today().slice(0, 7) }), (v) => (v ? `"${v}"` : null)),
+    year: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'number', value: new Date().getFullYear(), min: 1990, max: 2100, style: 'width:120px;text-align:left' }), (v) => (/^\d{4}$/.test(v) ? v : null)),
+    number: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'number', value: 100, style: 'width:120px;text-align:left' }), (v) => (v !== '' && isFinite(+v) ? String(+v) : null)),
+    bool: (b) => [el('div', { className: 'ed-picks two' }, pick('Yes', () => setValue(b, 'true')), pick('No', () => setValue(b, 'false'))), actions(b)],
+    enum: (b) => [el('div', { className: 'ed-picks' }, b.field.options.map((o) => pick(o, () => setValue(b, o)))), actions(b)],
+    model: (b) => modelPicker(b, (p) => setValue(b, p)),
+    header: (b) => {
+      const blog = fieldsOf(ctx.current().path) === BLOG;
+      const image = () => choose('image/*', async (file) => {
+        const ref = await ctx.addImage(file);
+        if (!ref) return;
+        const alt = blog && !keysIn(text.value).includes('coverAlt') ? `\ncoverAlt: «Describe the image»` : '';
+        setLines(b, `cover: ${ref}${alt}\n`);
+      });
+      const picks = blog
+        ? [pick('Image', image, 'Upload one: it goes in the post\'s folder'), pick('No cover', () => setLines(b, ''), 'Just the title')]
+        : [
+            pick('Image', image, 'Upload a picture or screenshot'),
+            pick('3D model', () => swap(b, 'model', '3D model'), 'A .glb that spins on the card'),
+            pick('Live site', () => swap(b, 'live', 'Live site'), 'Its screenshot, and a live preview'),
+            pick('Art', () => swap(b, 'art', 'Placeholder art'), 'One of the site\'s drawings'),
+          ];
+      return [el('div', { className: 'ed-picks' }, picks)];
+    },
+  };
+  /** Opens the system file picker, then calls back with the file. */
+  function choose(accept, then) {
+    const input = el('input', { type: 'file', accept });
+    input.onchange = () => input.files[0] && then(input.files[0]);
+    input.click();
+  }
+  function modelPicker(b, done) {
+    const list = el('div', { className: 'ed-picks' }, el('p', { className: 'ed-hint', textContent: 'Loading the models…' }));
+    fetch(api('models')).then((r) => r.json()).then(({ models }) => {
+      list.replaceChildren(...models.map((m) => pick(m.split('/').pop(), () => done(m), m)));
+      if (!models.length) list.append(el('p', { className: 'ed-hint', textContent: 'No models in public/models/ yet.' }));
+    });
+    const upload = el('button', { type: 'button', className: 'ed-chip', textContent: 'Upload .glb…', onclick: () => choose('.glb', async (file) => {
+      ctx.status(`Adding ${file.name}…`);
+      const res = await fetch(api('model', { name: file.name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+      const out = await res.json();
+      if (!res.ok) { ctx.status(out.error, 'err'); return; }
+      ctx.status(`Added ${out.path}`, 'ok'); done(out.path);
+    }) });
+    return [list, actions(b, upload)];
+  }
+  function openPicker(b, anchor) {
+    if (!b || !anchor) return;
+    popAt(anchor, head(b.field), ...(KIND[b.field.kind] ?? KIND.text)(b));
+  }
+
+  /* ---- "+ Field": the fields this file doesn't have yet ---- */
+  const btn = document.getElementById('fields-btn');
+  btn.onclick = () => {
+    if (pop) { close(); return; }
+    const have = keysIn(text.value);
+    const missing = (fields() ?? []).filter((f) => !have.includes(f.key));
+    popAt(btn,
+      el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: 'Add a field' }), el('p', { className: 'ed-hint', textContent: missing.length ? 'It goes in as a blank to fill in.' : 'This file has every field.' })),
+      el('div', { className: 'ed-fieldlist' }, missing.map((f) => el('button', { type: 'button', className: 'ed-pick row', onclick: () => addField(f) },
+        el('b', { textContent: f.label }), el('code', { textContent: f.key }), f.hint && el('span', { textContent: f.hint })))));
+  };
+
+  return {
+    /** After a file opens: redraw, and show "+ Field" only where there are fields. */
+    opened() { close(); btn.hidden = !fields(); draw(); },
+    /** The labels of the blanks still left, so save can refuse. */
+    left: () => blanksIn(text.value, fields()).map((b) => b.label),
+    /** Turns a fresh template's empty values into blanks (after New), unsaved. */
+    scaffold() {
+      const f = fields();
+      if (!f) return;
+      let v = text.value;
+      const fm = frontmatter(v);
+      if (!fm) return;
+      let head = v.slice(fm.start, fm.end);
+      for (const x of f) head = head.replace(new RegExp(`^${x.key}: (""|\\[\\])$`, 'm'), `${x.key}: «${x.label}»`);
+      // The card / cover choice, after the summary.
+      const cover = f.find((x) => x.kind === 'header');
+      if (cover && !/^(cover|model|live|art):/m.test(head)) head = head.replace(/^(summary:.*)$/m, `$1\n${cover.key}: «${cover.label}»`);
+      v = v.slice(0, fm.start) + head + v.slice(fm.end);
+      replace(0, text.value.length, v);
+      text.setSelectionRange(0, 0); text.scrollTop = 0;
+    },
+    draw,
+  };
+}

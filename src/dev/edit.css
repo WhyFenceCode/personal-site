@@ -115,22 +115,72 @@
 /* ---------- Content editor ---------- */
 .ed-content { display: grid; gap: 14px; min-width: 0; }
 .ed-toolbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; position: sticky; top: var(--header-h); z-index: 4; background: var(--bg); padding: 10px 0; border-bottom: 1.5px solid var(--fg); }
+/* The status stays on one line (the full text is its tooltip), so the toolbar never wraps under it. */
+.ed-toolbar #status { min-width: 0; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-toolbar .path { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
 /* Editor and preview fill the screen under the site header and the toolbar (about 74px with its gap), so once the
    editor is scrolled into place nothing else moves and the sidebar stays put beside it. */
 .ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; height: max(480px, calc(100svh - var(--header-h) - 110px)); }
-.ed-split.solo { grid-template-columns: minmax(0, 1fr); }
-.ed-split.solo .ed-preview { display: none; }
+.ed-split.none { grid-template-columns: minmax(0, 1fr); }
+.ed-split.none .ed-preview { display: none; }
+/* Below: the editor keeps the screen, and the page waits under the fold at the same height. */
+.ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: max(480px, calc(100svh - var(--header-h) - 110px)); }
 .ed-pane { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1.5px solid var(--fg); border-radius: 6px; overflow: hidden; min-height: 0; }
 .ed-pane-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
 .ed-pane-bar .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
-.ed-text { width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 18px 20px 60px; background: color-mix(in srgb, var(--fg) 3%, transparent); color: var(--fg); font: 13.5px/1.7 var(--font-mono); tab-size: 2; }
+.ed-textwrap { position: relative; min-height: 0; overflow: hidden; }
+.ed-text { display: block; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 18px 20px 60px; background: color-mix(in srgb, var(--fg) 3%, transparent); color: var(--fg); font: 13.5px/1.7 var(--font-mono); tab-size: 2; }
 .ed-pane.over::after { content: "Drop the image to add it here"; position: absolute; inset: 10px; display: grid; place-items: center; border: 1.5px dashed var(--fg); border-radius: 6px; background: color-mix(in srgb, var(--bg) 85%, transparent); font-weight: 600; pointer-events: none; }
 .ed-preview iframe { width: 100%; height: 100%; border: 0; background: var(--bg); }
 .ed-blank { display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; color: var(--muted); padding: 40px; border: 1.5px dashed var(--line); border-radius: 6px; height: max(420px, calc(100svh - var(--header-h) - 160px)); }
 .ed-blank .ed-title { color: var(--fg); margin: 0; }
 .ed-stats { display: flex; gap: 14px; }
-@media (max-width: 1100px) { .ed-split { grid-template-columns: minmax(0, 1fr); height: auto; } .ed-split .ed-pane { height: 70svh; } }
+@media (max-width: 1100px) { .ed-split, .ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: auto; } .ed-split .ed-pane { height: 70svh; } }
+
+/* The preview switch: one pill with three stops, the current one filled like a pressed chip. */
+.ed-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }
+.ed-seg .mono { font-size: 10px; letter-spacing: .14em; color: var(--muted); padding: 0 8px 0 10px; }
+.ed-seg button { border: 0; border-radius: 999px; padding: 4px 11px; font: inherit; font-size: 13px; line-height: 1.3; background: none; color: var(--muted); cursor: pointer; transition: background .2s, color .2s; }
+.ed-seg button:hover { color: var(--fg); }
+.ed-seg button[aria-checked="true"] { background: var(--fg); color: var(--bg); }
+.ed-seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- Frontmatter blanks: chips drawn over «Label» in the text (edit-fields.js) ---------- */
+/* A see-through copy of the text with the textarea's exact box, so each chip lands on its blank. */
+.ed-marks { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.ed-marks-in { box-sizing: border-box; padding: 18px 20px 60px; font: 13.5px/1.7 var(--font-mono); tab-size: 2; white-space: pre-wrap; overflow-wrap: break-word; color: transparent; }
+.ed-fill { position: relative; pointer-events: auto; cursor: pointer; color: var(--fg); border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg)); outline: 1.5px dashed var(--accent); outline-offset: -1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, var(--bg)); transition: background .2s, outline-color .2s; }
+.ed-fill:hover { outline-style: solid; background: color-mix(in srgb, var(--accent) 28%, var(--bg)); }
+/* The « » become the chip's ends: an icon on the left, room on the right. */
+.ed-fill i { font-style: normal; color: transparent; }
+.ed-fill i:first-child { position: relative; }
+.ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); font-size: .9em; }
+.ed-addfield { border-style: dashed; border-color: var(--accent); }
+.ed-addfield:hover:not(:disabled) { border-style: solid; border-color: var(--accent); }
+
+/* The picker under a chip: a small card in the page's style. */
+.ed-pop { position: absolute; z-index: 50; width: min(360px, calc(100vw - 24px)); display: grid; gap: 12px; padding: 14px 16px 16px; background: var(--bg); color: var(--fg); border: 1.5px solid var(--fg); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, .16); animation: ed-pop .18s var(--ease); }
+@keyframes ed-pop { from { opacity: 0; transform: translateY(-4px); } }
+.ed-pop-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: baseline; }
+.ed-pop-head .mono { margin: 0; font-size: 11px; letter-spacing: .14em; }
+.ed-pop-head .mono::before { content: "■ "; color: var(--accent); }
+.ed-pop-head code { font: 12px var(--font-mono); color: var(--muted); }
+.ed-pop-head .ed-hint { grid-column: 1 / -1; font-size: 13px; }
+.ed-pop .ed-in { font-size: 16px; }
+.ed-pop-acts { display: flex; align-items: center; gap: 8px; }
+.ed-pop-acts .btn.ed-btn { padding: 8px 16px; }
+.ed-picks { display: grid; gap: 6px; max-height: 300px; overflow: auto; }
+.ed-picks.two { grid-template-columns: 1fr 1fr; }
+.ed-pick { display: grid; gap: 2px; text-align: left; padding: 9px 12px; border: 1px solid var(--line); border-radius: 6px; background: none; color: var(--fg); font: inherit; cursor: pointer; transition: border-color .2s, background .2s; }
+.ed-pick b { font-weight: 600; font-size: 14px; }
+.ed-pick span { font-size: 12.5px; color: var(--muted); }
+.ed-pick:hover, .ed-pick:focus-visible { border-color: var(--fg); background: color-mix(in srgb, var(--accent) 10%, transparent); outline: 0; }
+.ed-fieldlist { display: grid; gap: 0; max-height: 340px; overflow: auto; border-top: 1px solid var(--line); }
+.ed-pick.row { grid-template-columns: 1fr auto; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 9px 4px; }
+.ed-pick.row code { font: 11px var(--font-mono); color: var(--muted); }
+.ed-pick.row span { grid-column: 1 / -1; }
 
 /* ---------- New-file dialog ---------- */
 .ed-dialog { margin: auto; border: 1.5px solid var(--fg); border-radius: 8px; background: var(--bg); color: var(--fg); padding: 24px; width: min(480px, 92vw); }
