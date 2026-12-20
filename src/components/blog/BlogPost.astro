@@ -88,7 +88,7 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
   /* Like an article or a document: the page is a centred column that grows with the screen but stops (so the
      cover, title and contents never stretch across a very wide screen), and the reading column inside it is
      narrower still, widening a little on big screens, with the text growing with it, so a line stays ~70 characters. */
-  .post { --read: clamp(690px, 48vw, 1010px); padding-bottom: clamp(64px, 8vw, 120px);
+  .post { --read: clamp(690px, 48vw, 1010px); --wide-extra: 280px; padding-bottom: clamp(64px, 8vw, 120px);
     max-width: calc(clamp(1120px, 72vw, 1760px) + var(--gutter) + var(--gutter-r)); margin-inline: auto; box-sizing: border-box; }
   .post:has(.no-toc) :is(.back, .post-head) { max-width: var(--read); margin-inline: auto; }
   .post:has(.no-toc) .back { display: block; }
@@ -120,10 +120,14 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
   .post-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 32px 64px; margin-top: clamp(24px, 2.5vw, 36px); }
   .post-body.no-toc { grid-template-columns: minmax(0, 1fr); }
   .post-body.no-toc .post-prose { margin-inline: auto; }
-  /* Repo viewers and image grids are wider than the text: up to 480px more, centred on it, never past the page. */
+  /* Pictures and repo viewers are a bit wider than the text (--wide-extra more), centred on it, never past the page;
+     the cover at the top stops at the same width (the script below). */
   .post-body.no-toc { container-type: inline-size; }
-  .post-body.no-toc .post-prose :global(> :is(.rv, .rvs, .ig)) { --wide: min(100cqw, calc(var(--read) + 480px)); width: var(--wide); max-width: none !important;
+  .post-body.no-toc .post-prose :global(> :is(.rv, .rvs, .ig, .im:not(.im-small), p:has(> img:only-child))) { --wide: min(100cqw, calc(var(--read) + var(--wide-extra))); width: var(--wide); max-width: none !important;
     margin-left: calc((100% - var(--wide)) / 2); margin-right: calc((100% - var(--wide)) / 2); }
+  .post-body.no-toc .post-prose :global(> p:has(> img:only-child) > img) { width: 100%; height: auto; }
+  /* A tall picture on its own stays within the screen: it's shown whole, on a grey well, rather than towering. */
+  .post-prose :global(:is(.im-pic img, p:has(> img:only-child) > img)) { max-height: 85svh; object-fit: contain; background: #D6D6D6; }
   .toc { align-self: start; position: sticky; top: calc(var(--header-h) + 24px); }
   .toc p { margin: 0 0 8px; }
   .toc ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
@@ -184,7 +188,10 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
       const room = window.innerHeight - top - rest;
       const width = post.clientWidth - css(post, 'padding-left') - css(post, 'padding-right');
       const h = Math.max(160, Math.min(width * 10 / 16, room));
-      const w = Math.min(width, h * 3);
+      // No wider than the pictures in the text: the reading column plus --wide-extra (when there's no contents list).
+      const prose = post.querySelector<HTMLElement>('.post-body.no-toc .post-prose');
+      const wide = prose ? prose.clientWidth + css(post, '--wide-extra') : width;
+      const w = Math.min(width, wide, h * 3);
       post.style.setProperty('--cover-h', `${Math.round(h)}px`);
       post.style.setProperty('--cover-w', `${Math.round(w)}px`);
     };
