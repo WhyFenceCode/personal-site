@@ -24,6 +24,14 @@
   --ease: cubic-bezier(.2, .7, .1, 1);
   color-scheme: light;
 }
+/* Accent marks (squares, underlines, dots) are painted with --accent-fill: plain accent, or a theme profile's pattern
+   (src/config/themes.yaml, set on <html> by lib/theme.ts). Candy cane: the accent, white, the second colour, white. */
+:root { --accent-2: var(--accent); --accent-fill: linear-gradient(var(--accent), var(--accent)); }
+html[data-pattern="candycane"] { --accent-fill: repeating-linear-gradient(-45deg, var(--accent) 0 3px, #fff 3px 5px, var(--accent-2) 5px 8px, #fff 8px 10px); }
+/* Text set in the accent (the logo's full stop) gets the stripes through its letters. */
+html[data-pattern] :is(.brand .dot, .brand-dot) { background: var(--accent-fill); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* A theme profile's own home subheading (Hero.astro) is hidden until lib/theme.ts shows it. */
+[data-theme-text]:not([data-theme-text="default"]) { display: none; }
 @media (min-width: 720px) { :root { --gutter: max(28px, env(safe-area-inset-left, 0px)); --gutter-r: max(28px, env(safe-area-inset-right, 0px)); } }
 /* Dark sections: a soft near-black rather than pure black. */
 .tone-dark { --bg: #161616; --fg: #FFFFFF; --muted: #A0A0A0; --line: #2E2E2E; background: var(--bg); color: var(--fg); }
@@ -62,13 +70,13 @@
   .display { font-family: var(--font-display); font-weight: 800; font-stretch: 87.5%; letter-spacing: -.02em; line-height: .84; text-transform: uppercase; }
   /* Underlined links: a line in the text colour, with the accent drawing over it from left to right on hover. */
   :is(.link, .sec-cta-link, .foot-mail a, .prose-site a, .foot-cols a) { text-decoration: none;
-    background-image: linear-gradient(var(--accent), var(--accent)), linear-gradient(currentColor, currentColor);
+    background-image: var(--accent-fill), linear-gradient(currentColor, currentColor);
     background-repeat: no-repeat; background-position: 0 100%, 0 100%; background-size: 0% var(--ul, 1.5px), var(--ul-base, 100%) var(--ul, 1.5px);
     transition: background-size .5s var(--ease); }
   :is(.link, .sec-cta-link, .foot-mail a, .prose-site a, .foot-cols a):is(:hover, :focus-visible) { background-size: 100% var(--ul, 1.5px), var(--ul-base, 100%) var(--ul, 1.5px); }
   .foot-cols a { --ul-base: 0%; }   /* footer nav: no line until hovered */
   .eyebrow { display: inline-flex; align-items: center; gap: 10px; }
-  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent); flex: none; }
+  .eyebrow::before { content: ""; width: 8px; height: 8px; background: var(--accent-fill); flex: none; }
   .fit { display: inline-block; white-space: nowrap; }
   .h2 { font-family: var(--font-display); font-weight: 800; font-stretch: 80%; text-transform: uppercase; font-size: clamp(44px, 7vw, 112px); letter-spacing: -.02em; line-height: .86; margin: 0; text-wrap: balance; }
   /* Tilting cards (scripts/extras.ts): a slight 3D tilt toward the pointer, and an accent outline behind the card
@@ -149,7 +157,7 @@
 
   /* Section heading extras (see HeadingText.astro). */
   .h2-t { position: relative; display: inline-block; isolation: isolate; }
-  .h2-t::after { content: ""; position: absolute; left: 0; bottom: -.14em; width: 1.4em; height: .085em; background: var(--accent);
+  .h2-t::after { content: ""; position: absolute; left: 0; bottom: -.14em; width: 1.4em; height: .085em; background: var(--accent-fill);
     transform: scaleX(0); transform-origin: right; transition: transform .8s var(--ease); }
   .h2.in .h2-t::after { transform: scaleX(1); transform-origin: left; }
   .h2-echo { position: absolute; inset: 0; z-index: -1; color: transparent; -webkit-text-stroke: max(1.25px, .012em) var(--accent); pointer-events: none;

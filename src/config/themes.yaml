@@ -1,0 +1,26 @@
+# Theme profiles, and the days they're on. Edit them on the Theme page of the editor (pnpm dev, then /edit/theme)
+# or here. The everyday look is the `theme` block in site.yaml, called "default"; a profile changes it.
+#
+# everyday: the look when no date below matches: default, or a profile's name.
+#
+# profiles: each one, by a short name (lowercase, dashes):
+#   label     its name in the editor
+#   accent    the main colour (6-digit hex)
+#   accent2   a second colour, used by patterns (optional)
+#   pattern   none | candycane: the accent marks (squares, underlines, the logo dot, live dots) get stripes
+#   cursor    invert (the usual dot) | accent | pattern | a hex colour
+#   tagline   replaces the subheading at the top of the home page (<br> for a new line). Leave out to keep it.
+#
+# schedule: when a profile is on. from/to are MM-DD (every year) or YYYY-MM-DD (once); to is optional (one day),
+# and a range may run over New Year (12-20 to 01-02). When two match, the later one in the list wins.
+# Visitors see it by their own date. To try a profile any day: add ?theme=<name> to an address.
+everyday: default
+profiles:
+  holidays:
+    label: Holidays
+    accent: "#C8102E"
+    accent2: "#1E7B3C"
+    pattern: candycane
+    cursor: pattern
+schedule:
+  - { profile: holidays, from: 12-01, to: 01-01 }

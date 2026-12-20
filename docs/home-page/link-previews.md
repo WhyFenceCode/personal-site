@@ -12,7 +12,8 @@ The card is 1200×630 and has:
 - a rule, and the page's address under it
 
 The home page shows your name. The colours are the light ones, with the accent from `site.yaml`
-(`theme.accent`, or the Style page of the [editor](edit-page.md)).
+(`theme.accent`, or the Theme page of the [editor](edit-page.md)). Link previews always use the default
+look, not a [theme profile](../site/themes.md), since they're made once when the site builds.
 
 ## How it works
 

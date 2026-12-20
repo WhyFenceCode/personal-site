@@ -241,3 +241,30 @@
 .ed-area { resize: vertical; line-height: 1.5; font-family: inherit; }
 @media (max-width: 640px) { .ed-form { grid-template-columns: minmax(0, 1fr); } }
 .ed-details { max-width: 860px; padding-top: 8px; }
+
+/* ---------- Theme page: profiles and dates (edit-theme.js) ---------- */
+.ed-swatch.small { width: 34px; height: 34px; background: var(--sw, transparent); }
+.ed-swatch.small::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--fg) 12%, transparent) 4px 5px); opacity: var(--empty, 0); }
+.ed-profiles { display: grid; gap: 16px; }
+.ed-profile { gap: 16px; }
+.ed-profile .ed-line { flex-wrap: nowrap; }
+.ed-profile .ed-profile-label { flex: 1; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; font-size: 24px; }
+.ed-profile code { font: 12px var(--font-mono); }
+.ed-profile .ed-accent .ed-in { width: 100px; }
+/* Each profile's sample wears its own colours and pattern (the same fills as global.css, scoped to the sample). */
+.ed-theme-demo { --accent-fill: linear-gradient(var(--accent), var(--accent)); }
+.ed-theme-demo[data-pattern="candycane"] { --accent-fill: repeating-linear-gradient(-45deg, var(--accent) 0 3px, #fff 3px 5px, var(--accent-2) 5px 8px, #fff 8px 10px); }
+.ed-theme-demo .ed-demo-eyebrow::before, .ed-theme-demo .ed-demo-live i { background: var(--accent-fill); }
+.ed-theme-demo[data-pattern="candycane"] .ed-demo-name i { background: var(--accent-fill); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.ed-demo-bar { width: 64px; height: 6px; background: var(--accent-fill); }
+.ed-demo-cursor { width: 22px; height: 22px; border-radius: 50%; background: #0B0B0B; }
+.ed-theme-demo[data-cursor="accent"] .ed-demo-cursor { background: var(--accent); }
+.ed-theme-demo[data-cursor="pattern"] .ed-demo-cursor { background: var(--accent-fill); }
+.ed-theme-demo[data-cursor="color"] .ed-demo-cursor { background: var(--cursor-c); }
+.ed-today { gap: 12px; }
+.ed-today-name b { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; font-size: 22px; }
+.cols-date { grid-template-columns: minmax(0, 1.2fr) 150px 150px auto minmax(0, 1.4fr); }
+.ed-date-note { font-size: 11px; letter-spacing: .06em; text-transform: none; margin-right: auto; padding-left: 8px; }
+.ed-row.ed-on-now { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
+.ed-row.ed-on-now .ed-date-note::after { content: " · on"; color: var(--fg); }
+@media (max-width: 720px) { .cols-date { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }

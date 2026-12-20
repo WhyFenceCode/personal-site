@@ -3,6 +3,7 @@ import HeroLayers from './HeroLayers';
 import ContactButton from '../ui/ContactButton.astro';
 import { site, hero } from '../../lib/config';
 import { siteTimezone } from '../../lib/geo';
+import { taglineOverrides } from '../../lib/theme';
 import { t, href, type Lang } from '../../lib/i18n';
 
 interface Props { lang: Lang }
@@ -16,7 +17,11 @@ const labelCh = Math.max(...hero.layers.map((l) => `${t(lang, 'hero.layer')} 00/
 <section class="hero wrap" data-hero aria-labelledby="hero-title" style={`--hero-paper:${first.paper}`}>
   <div class="hero-top">
     <div class="hero-intro">
-      <p class="tagline" set:html={t(lang, 'hero.tagline')} />
+      {/* A theme profile can have its own subheading (themes.yaml tagline); lib/theme.ts shows the one that's on. */}
+      <p class="tagline">{taglineOverrides.length ? <>
+        <span data-theme-text="default" set:html={t(lang, 'hero.tagline')} />
+        {taglineOverrides.map(([name, html]) => <span data-theme-text={name} set:html={html} />)}
+      </> : <Fragment set:html={t(lang, 'hero.tagline')} />}</p>
       <div class="hero-ctas">
         <ContactButton lang={lang} label={t(lang, 'cta.talk')} />
         <a class="hero-resume" href={href(lang, 'resume')}><span class="sq" aria-hidden="true"></span>{t(lang, 'cta.resume')}</a>

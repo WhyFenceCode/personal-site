@@ -34,6 +34,7 @@ repository; push to `main` and the site rebuilds. The same pages are on the site
 | Guide | For |
 | --- | --- |
 | [Look and feel](site/look-and-feel.md) | Accent colour, ink, the intro, motion and the interactive extras |
+| [Themes](site/themes.md) | Looks for certain days (a holidays theme): colours, candy-cane stripes, the cursor, the home subheading |
 | [Launching on Cloudflare Pages](site/deploy-cloudflare.md) | Hosting, the domain, checking a launch |
 | [Scheduled rebuilds](site/scheduled-rebuilds.md) | Keeping GitHub, repos and reading data fresh |
 

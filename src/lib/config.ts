@@ -10,6 +10,7 @@ import heroRaw from '../config/hero.yaml?raw';
 import homeRaw from '../config/home.yaml?raw';
 import activitiesRaw from '../config/activities.yaml?raw';
 import resumeRaw from '../config/resume.yaml?raw';
+import themesRaw from '../config/themes.yaml?raw';
 
 const link = z.object({ label: z.string(), url: z.string() });
 
@@ -153,6 +154,27 @@ export const site = load('site.yaml', siteRaw, siteSchema);
 export const hero = load('hero.yaml', heroRaw, heroSchema);
 export const home = load('home.yaml', homeRaw, homeSchema);
 export const resume = load('resume.yaml', resumeRaw, resumeSchema);
+
+// Theme profiles and the days they're on (themes.yaml; picked in the browser by the date, see lib/theme.ts).
+const hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, 'a 6-digit hex colour like "#C8102E"');
+const day = z.coerce.string().regex(/^(\d{4}-)?\d{2}-\d{2}$/, 'MM-DD (every year) or YYYY-MM-DD (once)');
+const themesSchema = z.object({
+  everyday: z.string().default('default'),
+  profiles: z.record(z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'lowercase letters, numbers and dashes'), z.object({
+    label: z.string().optional(),
+    accent: hex,
+    accent2: hex.optional(),
+    pattern: z.enum(['none', 'candycane']).default('none'),
+    cursor: z.union([z.enum(['invert', 'accent', 'pattern']), hex]).default('invert'),
+    tagline: z.string().optional(),
+  })).default({}),
+  schedule: z.array(z.object({ profile: z.string(), from: day, to: day.optional() })).default([]),
+}).superRefine((t, ctx) => {
+  const known = (n: string) => n === 'default' || n in t.profiles;
+  if (!known(t.everyday)) ctx.addIssue({ code: 'custom', path: ['everyday'], message: `no profile called "${t.everyday}"` });
+  t.schedule.forEach((s, i) => { if (!known(s.profile)) ctx.addIssue({ code: 'custom', path: ['schedule', i, 'profile'], message: `no profile called "${s.profile}"` }); });
+});
+export const themes = load('themes.yaml', themesRaw, themesSchema);
 /** Activity blocks are free-form per block type; each block component validates its own shape. */
 export const activities = parse(activitiesRaw) as Record<string, any>;
 

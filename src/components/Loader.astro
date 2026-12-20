@@ -50,7 +50,7 @@ const welcome = t(lang, 'loader.welcome', { host: new URL(site.url).host, name: 
     animation: ld-in .6s .4s cubic-bezier(.2, .7, .1, 1) both; }
   .ld-build:hover { border-color: var(--accent); }
   .ld-build-t { font-size: 15px; display: inline-flex; gap: 8px; align-items: center; }
-  .ld-build-t::before { content: ""; width: 8px; height: 8px; background: var(--accent); }
+  .ld-build-t::before { content: ""; width: 8px; height: 8px; background: var(--accent-fill); }
   .ld-build kbd { color: var(--accent); font-weight: 700; }
   .ld-build-w { font-size: 10px; letter-spacing: .12em; text-transform: uppercase; opacity: .8; }
   @keyframes ld-in { from { opacity: 0; transform: translateY(10px); } }
@@ -62,7 +62,7 @@ const welcome = t(lang, 'loader.welcome', { host: new URL(site.url).host, name: 
   /* One line, sized so the whole welcome (prompt + text + cursor, --len characters) fits across the screen. */
   .ld-line { margin: 0; font-family: var(--font-mono); font-weight: 500; white-space: nowrap; font-size: min(92px, 5.4vw, calc((100vw - var(--gutter) - var(--gutter-r)) / (var(--len, 30) * .68))); line-height: 1.1; letter-spacing: -.02em; }
   .ld-prompt { margin-right: .5em; opacity: .45; }
-  .ld-caret { display: inline-block; width: .58em; height: .95em; margin-left: .06em; vertical-align: -.12em; background: var(--accent); }
+  .ld-caret { display: inline-block; width: .58em; height: .95em; margin-left: .06em; vertical-align: -.12em; background: var(--accent-fill); }
   .ld-caret.blink { animation: ld-blink 1s steps(1) infinite; }
   @keyframes ld-blink { 50% { opacity: 0; } }
   .ld-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-family: var(--font-mono); font-size: 13px; letter-spacing: .06em; min-height: 6em; }

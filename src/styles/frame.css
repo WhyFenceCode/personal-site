@@ -11,7 +11,7 @@
 .bf-url i { width: 6px; height: 6px; border-radius: 50%; background: var(--fg); }
 .bf-end { justify-self: end; }
 .bf-state { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; }
-.bf-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: bf-pulse 2s ease-in-out infinite; }
+.bf-state i { width: 6px; height: 6px; border-radius: 50%; background: var(--accent-fill); animation: bf-pulse 2s ease-in-out infinite; }
 @keyframes bf-pulse { 50% { opacity: .25; } }
 .bf-view { position: relative; aspect-ratio: 16 / 10; max-width: 100%; overflow: hidden; background: #D6D6D6; }
 /* Phones: a portrait, tablet-shaped screen (3:4), still never taller than the space under the header. */

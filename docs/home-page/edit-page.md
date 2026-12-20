@@ -10,7 +10,7 @@ pnpm dev
 then open <http://localhost:4321/en/edit/> (or just `/edit`), or **Edit (dev only)** at the top of the docs
 sidebar. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no `/edit`.
 
-It has four pages, linked at the top of its sidebar: **Data**, **Content**, **Legal** and **Style**.
+It has four pages, linked at the top of its sidebar: **Data**, **Content**, **Legal** and **Theme**.
 
 ## Data
 Forms for the hand-kept lists, so you don't have to remember each file's format.
@@ -27,7 +27,10 @@ as soon as you drop the file, an added activity when you press **Add**, and the 
 
 ## Content
 Every Markdown and settings file the site is made from (except the legal pages, which have their own page),
-grouped in the sidebar: blog posts (drafts marked), projects, resume entries, pages, the docs, and the YAML settings in `src/config`. Pick one and it opens
+grouped in the sidebar: blog posts (drafts marked), projects, resume entries, pages, **site text**, the docs, and
+the YAML settings in `src/config`. Site text is `src/i18n/<language>.yaml`: every heading, label and button on the
+site (section titles and their small headings over them, the home page subheading `hero.tagline`, the
+navigation…); it previews the home page. Pick one and it opens
 beside a live preview of its page, which reloads when you save.
 
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
@@ -70,11 +73,26 @@ of the list: the `legal:` block of `src/config/site.yaml` that those pages fill 
 mailing address, last updated, and whether to show an imprint). One Save writes whatever has changed: the
 details, the open page, or both.
 
-## Style
-The accent colour (`theme.accent` in `site.yaml`): a picker, a hex field and suggestions that all stand out
-enough on the grey, with its contrast and a preview. The editor wears the colour as you pick; the site changes
-when you save. The comment after it (`# soft blue-violet`) is dropped when you save a different colour, since it
-would no longer be true. The other lines of `site.yaml` and their comments stay as they are.
+## Theme
+The look of the site, and the looks it changes into on certain days (all of it in [Themes](../site/themes.md)).
+(It used to be called Style; `/edit/style` still leads here.)
+
+- **Today:** which look a visitor sees on a day (today, or any date you pick) and why. **Wear it here** puts
+  that look on the editor page; **Home page with it ↗** opens the home page in it.
+- **Everyday look:** the look when no date matches: the default, or one of the profiles.
+- **Default:** the accent colour (`theme.accent` in `site.yaml`): a picker, a hex field and suggestions that all
+  stand out enough on the grey, with its contrast and a preview. The editor wears the colour as you pick. The
+  comment after it (`# soft blue-violet`) is dropped when you save a different colour, since it would no longer
+  be true. The other lines of `site.yaml` and their comments stay as they are.
+- **Profiles:** a card each, with its colours, a pattern for the accent marks (**Candy cane** stripes the accent,
+  white and the second colour), the cursor (**Invert** as usual, **Accent**, **Pattern** or any **Colour**), and its
+  own home page subheading (empty keeps the usual one). A sample under each shows the result. **+ New profile**
+  asks for a name; **+ Holidays (candy cane)** adds a red and green one ready to go.
+- **Dates:** which profile is on when: a day or a range, every year or only once. A range can run over New Year.
+  The row that's on for the "Today" date is marked; when two match, the lower one wins (↑ moves a row up).
+
+One **Save changes** writes both files: the accent line of `site.yaml` and `src/config/themes.yaml` (its comments
+at the top stay; the rest is written out fresh).
 
 ## Good to know
 - **Publishing:** the editor only changes files in your project. Commit and push them as usual.
@@ -97,7 +115,7 @@ would no longer be true. The other lines of `site.yaml` and their comments stay 
   listed above (no `..`, nothing outside `src/content`, `docs`, `README.md`, `src/config` and the data files).
 
 ## How it's built
-- `src/dev/pages/`: the four pages (`data`, `content`, `legal`, `style`); Content and Legal are both
+- `src/dev/pages/`: the four pages (`data`, `content`, `legal`, `theme`); Content and Legal are both
   `src/dev/ContentEditor.astro`. They're not in `src/pages`: the `devEditor()`
   integration in `astro.config.mjs` adds them as routes under `astro dev` only, so a build never sees them.
 - `src/dev/EditShell.astro` and `edit.css`: the frame (the site's header, a docs-style title and sidebar) and the

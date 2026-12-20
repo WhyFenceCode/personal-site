@@ -4,7 +4,7 @@
  *   /<lang>/edit          src/dev/pages/data.astro     books, Strava, listening, places
  *   /<lang>/edit/content  src/dev/pages/content.astro  Markdown and settings files (see edit-content.mjs)
  *   /<lang>/edit/legal    src/dev/pages/legal.astro    the legal pages, and the legal details in site.yaml
- *   /<lang>/edit/style    src/dev/pages/style.astro    the accent colour in site.yaml
+ *   /<lang>/edit/theme    src/dev/pages/theme.astro    the accent colour in site.yaml, and theme profiles in themes.yaml
  * and a Vite plugin that answers their /edit/api/… requests and sends /edit and /edit/content to the first language.
  * A build doesn't add either, so none of the editor ends up in dist/.
  *
@@ -17,7 +17,7 @@ import { execFile } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { parseDocument, parse } from 'yaml';
+import { parseDocument, parse, Document } from 'yaml';
 import { listFiles, readFile, saveFile, newFile, uploadImage, listModels, uploadModel } from './edit-content.mjs';
 
 const file = (p) => new URL(`../${p}`, import.meta.url);
@@ -25,6 +25,7 @@ const READING = file('data/reading.txt');
 const PLACES = file('data/places.txt');
 const ACTIVITIES = file('config/activities.yaml');
 const SITE = file('config/site.yaml');
+const THEMES = file('config/themes.yaml');
 // The site's first language: the content editor previews docs and settings in it.
 const DEFAULT_LANG = parse(readFileSync(SITE, 'utf8')).languages?.[0] ?? 'en';
 const TRAINING = file('data/training.json');
@@ -317,10 +318,60 @@ function importStrava(req, ext, miles) {
   });
 }
 
+// ---- themes.yaml: theme profiles and their dates (the Theme page) ----
+const HEXC = /^#[0-9a-f]{6}$/i, NAME = /^[a-z0-9]+(-[a-z0-9]+)*$/, MD = /^(\d{4}-)?(\d{2})-(\d{2})$/;
+const getThemes = () => {
+  const y = parse(read(THEMES)) ?? {};
+  return { everyday: y.everyday ?? 'default', profiles: y.profiles ?? {}, schedule: (y.schedule ?? []).map((s) => ({ ...s, from: String(s.from), ...(s.to != null && { to: String(s.to) }) })) };
+};
+/** Checks a theme set from the editor and writes themes.yaml: its comment header as it is, then the values. */
+function putThemes(b) {
+  const errs = [];
+  const profiles = {};
+  for (const [name, p] of Object.entries(b.profiles ?? {})) {
+    if (!NAME.test(name) || name === 'default') { errs.push(`"${name}" can't be a profile's name: lowercase letters, numbers and dashes (and not "default")`); continue; }
+    const out = {};
+    if (String(p.label ?? '').trim()) out.label = String(p.label).trim();
+    if (!HEXC.test(p.accent ?? '')) errs.push(`${name}: the accent must be a hex colour like #C8102E`);
+    out.accent = String(p.accent ?? '').toUpperCase();
+    if (p.accent2) { if (!HEXC.test(p.accent2)) errs.push(`${name}: the second colour must be a hex colour`); out.accent2 = String(p.accent2).toUpperCase(); }
+    out.pattern = p.pattern === 'candycane' ? 'candycane' : 'none';
+    const c = String(p.cursor ?? 'invert');
+    if (!['invert', 'accent', 'pattern'].includes(c) && !HEXC.test(c)) errs.push(`${name}: the cursor is invert, accent, pattern or a hex colour`);
+    out.cursor = HEXC.test(c) ? c.toUpperCase() : c;
+    if (String(p.tagline ?? '').trim()) out.tagline = String(p.tagline).trim();
+    profiles[name] = out;
+  }
+  const known = (n) => n === 'default' || n in profiles;
+  const everyday = String(b.everyday ?? 'default');
+  if (!known(everyday)) errs.push(`The everyday look "${everyday}" isn't a profile`);
+  const realDay = (d) => { const m = d.match(MD); if (!m) return false; const t = new Date(`${m[1] ? m[1].slice(0, 4) : '2024'}-${m[2]}-${m[3]}T00:00:00Z`); return t.getUTCMonth() + 1 === +m[2] && t.getUTCDate() === +m[3]; };
+  const schedule = (b.schedule ?? []).map((s, i) => {
+    const from = String(s.from ?? '').trim(), to = String(s.to ?? '').trim();
+    if (!known(s.profile)) errs.push(`Date ${i + 1}: pick a profile`);
+    if (!realDay(from)) errs.push(`Date ${i + 1}: "${from}" isn't a day (MM-DD, or YYYY-MM-DD for once)`);
+    if (to && !realDay(to)) errs.push(`Date ${i + 1}: "${to}" isn't a day`);
+    if (to && (from.length > 5) !== (to.length > 5)) errs.push(`Date ${i + 1}: from and to must both repeat every year, or both have a year`);
+    if (to && from.length > 5 && to < from) errs.push(`Date ${i + 1}: it ends before it starts`);
+    return { profile: s.profile, from, ...(to && to !== from && { to }) };
+  });
+  if (errs.length) throw new Error(errs.join(' · '));
+  const raw = read(THEMES);
+  const header = raw.split(/\r?\n/).filter((l, i, a) => a.slice(0, i + 1).every((x) => x.startsWith('#') || !x.trim())).join('\n');
+  const doc = new Document({ everyday, profiles, schedule });
+  for (const item of doc.get('schedule').items) item.flow = true;
+  if (!schedule.length) doc.get('schedule').flow = true;
+  if (!Object.keys(profiles).length) doc.get('profiles').flow = true;
+  // Quoted hex colours, so a YAML reader never mistakes one for a comment.
+  for (const p of doc.get('profiles').items ?? []) for (const kv of p.value.items) if (/^#/.test(String(kv.value.value))) kv.value.type = 'QUOTE_DOUBLE';
+  write(THEMES, `${header.trimEnd()}\n${doc.toString({ lineWidth: 0, flowCollectionPadding: true })}`);
+}
+
 const handlers = { file: saveFile, new: (b) => newFile({ lang: DEFAULT_LANG, ...b }), reading: putReading, places: putPlaces, listening: putListening, 'training-json': putTrainingJson, activity: addActivity,
-  // The Style and Legal pages each save their own part of site.yaml; the other part is written back as it is.
+  // The Theme and Legal pages each save their own part of site.yaml; the other part is written back as it is.
   accent: (b) => putSite({ ...getSite(), accent: b.accent }),
-  legal: (b) => putSite({ ...getSite(), legal: b.legal }) };
+  legal: (b) => putSite({ ...getSite(), legal: b.legal }),
+  themes: putThemes };
 
 /**
  * The editor as an Astro integration: under `astro dev` it adds the two pages as routes and this file's Vite plugin.
@@ -336,7 +387,7 @@ export function devEditor() {
         injectRoute({ pattern: '/[lang]/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/legal', entrypoint: new URL('./pages/legal.astro', import.meta.url) });
-        injectRoute({ pattern: '/[lang]/edit/style', entrypoint: new URL('./pages/style.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/edit/theme', entrypoint: new URL('./pages/theme.astro', import.meta.url) });
         updateConfig({ vite: { plugins: [devEdit()] } });
       },
     },
@@ -359,8 +410,11 @@ function devEdit() {
         };
         // The pages are /<lang>/edit[/content|/legal|/style] (src/dev/pages/). Without a language they go to the
         // site's first one.
-        const short = url.pathname.match(/^\/edit(\/(?:content|legal|style))?\/?$/);
+        const short = url.pathname.match(/^\/edit(\/(?:content|legal|theme))?\/?$/);
         if (short) { res.statusCode = 302; res.setHeader('Location', `/${DEFAULT_LANG}/edit${short[1] ?? ''}/`); return res.end(); }
+        // The Theme page was called Style.
+        const style = url.pathname.match(/^(\/[a-z]{2})?\/edit\/style\/?$/);
+        if (style) { res.statusCode = 301; res.setHeader('Location', `${style[1] ?? `/${DEFAULT_LANG}`}/edit/theme/`); return res.end(); }
         if (!url.pathname.startsWith('/edit/api')) return next();
         // Only this page may write: another site open in the browser can't post here, because it would have
         // to send a non-form content type from a different origin, which the browser won't do without asking us first.
@@ -368,7 +422,7 @@ function devEdit() {
         const sameOrigin = !origin || origin === `http://${req.headers.host}`;
 
         if (req.method === 'GET' && url.pathname === '/edit/api') {
-          try { return send(200, { reading: getReading(), places: getPlaces(), listening: getListening(), training: getTraining(), site: getSite() }); }
+          try { return send(200, { reading: getReading(), places: getPlaces(), listening: getListening(), training: getTraining(), site: getSite(), themes: getThemes() }); }
           catch (e) { return send(500, { error: String(e) }); }
         }
         const kind = url.pathname.slice('/edit/api/'.length);

@@ -6,6 +6,7 @@
  *   src/content/<collection>/<lang>/…/*.md   blog posts, projects, experience, education, pages, legal
  *   docs/**\/*.md and README.md              the docs
  *   src/config/*.yaml                         the site's settings
+ *   src/i18n/<lang>.yaml                      the site's text: headings, labels, buttons, the home subheading
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync, createWriteStream, rmSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
@@ -22,7 +23,7 @@ export function writeKeepingEndings(path, text) {
   writeFileSync(path, crlf ? text.replace(/\r?\n/g, '\r\n') : text.replace(/\r\n/g, '\n'));
 }
 
-const EDITABLE = [/^src\/content\/[a-z-]+\/[a-z]{2}\/[\w./-]+\.md$/, /^docs\/[\w./-]+\.md$/, /^README\.md$/, /^src\/config\/[\w-]+\.yaml$/];
+const EDITABLE = [/^src\/content\/[a-z-]+\/[a-z]{2}\/[\w./-]+\.md$/, /^docs\/[\w./-]+\.md$/, /^README\.md$/, /^src\/config\/[\w-]+\.yaml$/, /^src\/i18n\/[a-z]{2}\.yaml$/];
 /** A project-relative path, cleaned up, or an error if it isn't one of the editable files. */
 function editable(rel) {
   const p = posix.normalize(String(rel ?? '').replace(/\\/g, '/'));
@@ -44,12 +45,15 @@ function urlOf(p, lang) {
   if (p === 'docs/README.md') return `/${lang}/docs/`;
   if ((m = p.match(/^docs\/(.+)\.md$/))) return `/${lang}/docs/${m[1].toLowerCase()}/`;
   if (p === 'src/config/resume.yaml') return `/${lang}/resume/`;
+  if ((m = p.match(/^src\/i18n\/([a-z]{2})\.yaml$/))) return `/${m[1]}/`;
   if (p.startsWith('src/config/')) return `/${lang}/`;
   return null;
 }
 
 /** A readable name: the frontmatter title, else the first "# Heading", else the file name. */
 function titleOf(p, text) {
+  // Site text: the language's name ("English"), from its meta.label.
+  if (p.startsWith('src/i18n/')) return `${text.match(/^meta:\s*\n(?:\s+.*\n)*?\s+label:\s*(.+)$/m)?.[1]?.trim() ?? posix.basename(p)} text`;
   if (p.endsWith('.yaml')) return posix.basename(p); // a "# …" line in YAML is a comment, not a heading
   const fm = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const t = fm?.[1].match(/^(?:title|company):\s*["']?(.+?)["']?\s*$/m)?.[1] ?? text.match(/^#\s+(.+)$/m)?.[1];
@@ -60,11 +64,11 @@ const GROUPS = [
   ['Blog', /^src\/content\/blog\//], ['Projects', /^src\/content\/projects\//],
   ['Resume', /^src\/content\/(experience|education)\//], ['Pages', /^src\/content\/pages\//],
   ['Legal', /^src\/content\/legal\//],
-  ['Docs', /^(docs\/|README\.md$)/], ['Settings', /^src\/config\//],
+  ['Site text', /^src\/i18n\//], ['Docs', /^(docs\/|README\.md$)/], ['Settings', /^src\/config\//],
 ];
 
 export function listFiles(lang) {
-  const paths = [...walk('src/content'), ...walk('docs'), 'README.md', ...walk('src/config')]
+  const paths = [...walk('src/content'), ...walk('docs'), 'README.md', ...walk('src/config'), ...walk('src/i18n')]
     .filter((p) => EDITABLE.some((r) => r.test(p)) && existsSync(abs(p)) && statSync(abs(p)).isFile());
   const files = paths.map((p) => {
     const text = read(p);

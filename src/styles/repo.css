@@ -21,7 +21,7 @@
 .rv-sub { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
 .rv-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); }
 .rv-meta li { display: inline-flex; align-items: center; gap: 6px; font-size: 11px !important; }
-.rv-dot { width: 7px; height: 7px; background: var(--accent); }
+.rv-dot { width: 7px; height: 7px; background: var(--accent-fill); }
 .rv-open { padding: 7px 14px; border: 1.5px solid var(--rv-line); border-radius: 999px; text-decoration: none; background: none !important; transition: border-color .3s; }
 .rv-open:hover { border-color: var(--fg); }
 

@@ -17,6 +17,7 @@ import CookieBanner from '../components/CookieBanner.astro';
 import Banner from '../components/Banner.astro';
 import { site } from '../lib/config';
 import { ogPath, OG } from '../lib/og.mjs';
+import { themeScript } from '../lib/theme';
 import { analyticsScript } from '../lib/analytics';
 import { languages, t, switchPath, type Lang } from '../lib/i18n';
 
@@ -60,6 +61,8 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#161616" />
     <style is:inline set:html={`:root{--accent:${site.theme.accent}}`} />
+    {/* The theme profile for today (src/config/themes.yaml, lib/theme.ts): its colours go on <html> before anything is drawn. */}
+    <script is:inline set:html={themeScript()} />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
@@ -175,6 +178,8 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
   html.has-ring #ring.on { opacity: 1; }
   /* Over something clickable the dot can turn solid accent (site.yaml theme.accentCursor) instead of inverting. */
   #ring.accent { background: var(--accent); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  /* A theme profile can fill the dot instead (themes.yaml cursor: accent, pattern or a colour; lib/theme.ts). */
+  html[data-cursor] #ring { background: var(--cursor-fill); -webkit-backdrop-filter: none; backdrop-filter: none; }
   @media (forced-colors: none) and (prefers-contrast: no-preference) { html.has-ring.ring-live, html.has-ring.ring-live * { cursor: none !important; } }
   @media (forced-colors: active), (prefers-contrast: more) { #ring { display: none; } }
   @media (forced-colors: active) { #flood { display: none; } }

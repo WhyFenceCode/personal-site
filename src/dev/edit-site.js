@@ -1,6 +1,8 @@
-// src/config/site.yaml in the editor: the Style page (/<lang>/edit/style, the accent colour), and the legal details
+// src/config/site.yaml in the editor: the Theme page (/<lang>/edit/theme: the default accent colour, plus the
+// profiles and dates of themes.yaml through edit-theme.js), and the legal details
 // form that the Legal page shows as its "Details" (legalForm, used by edit-content.js). Saves through /edit/api.
 import { api, post, register, markSaved, setStatus, today } from './edit-common.js';
+import { themesForm } from './edit-theme.js';
 
 export async function initSite(root) {
   const $ = (s) => root.querySelector(s);
@@ -15,8 +17,11 @@ export async function initSite(root) {
     clearTimeout(idleTimer);
     if (!dirty && k !== 'err') idleTimer = setTimeout(() => { if (!dirty) bar.classList.add('idle'); }, k === 'ok' ? 3500 : 0);
   };
+  let accentDirty = false;
   const changed = () => { dirty = true; status('Unsaved changes'); $('#save').disabled = false; };
+  const accentChanged = () => { accentDirty = true; changed(); };
   register({ dirty: () => dirty, save });
+  const themes = themesForm(root, changed, { accent: () => site.accent });
 
   /* ---------- Colour ---------- */
   const html = document.documentElement;
@@ -41,30 +46,37 @@ export async function initSite(root) {
   }
   function initColour() {
     document.addEventListener('astro:before-swap', () => html.style.removeProperty('--accent'), { once: true });
-    $('#accent').oninput = (e) => { setAccent(e.target.value, { from: 'picker' }); changed(); };
+    $('#accent').oninput = (e) => { setAccent(e.target.value, { from: 'picker' }); accentChanged(); };
     $('#accent-hex').oninput = (e) => {
       let v = e.target.value.trim();
       if (v && !v.startsWith('#')) v = `#${v}`;
-      if (HEX.test(v)) { setAccent(v, { from: 'hex' }); changed(); }
+      if (HEX.test(v)) { setAccent(v, { from: 'hex' }); accentChanged(); }
     };
     $('#accent-hex').onblur = (e) => { if (!HEX.test(e.target.value.trim().replace(/^(?!#)/, '#'))) e.target.value = site.accent; };
-    $('#accent-reset').onclick = () => { setAccent(savedAccent); changed(); };
-    for (const b of root.querySelectorAll('.ed-preset')) b.onclick = () => { setAccent(b.dataset.color); changed(); };
+    $('#accent-reset').onclick = () => { setAccent(savedAccent); accentChanged(); };
+    for (const b of root.querySelectorAll('.ed-preset')) b.onclick = () => { setAccent(b.dataset.color); accentChanged(); };
   }
   function renderColour() { savedAccent = site.accent.toUpperCase(); setAccent(site.accent); }
 
   /* ---------- Load and save ---------- */
   async function load() {
-    site = (await (await fetch(api(''))).json()).site;
+    const data = await (await fetch(api(''))).json();
+    site = data.site;
     renderColour();
+    themes.load(data.themes);
     status('Everything is saved');
   }
   async function save() {
     if (!dirty) return;
     $('#save').disabled = true; status('Saving…');
     markSaved();
-    const r = await post('accent', { accent: site.accent }); // only the accent line; the rest of site.yaml stays
-    if (!r.ok) { status(`Couldn't save: ${r.error}`, 'err'); $('#save').disabled = false; return; }
+    if (accentDirty) {
+      const r = await post('accent', { accent: site.accent }); // only the accent line; the rest of site.yaml stays
+      if (!r.ok) { status(`Couldn't save: ${r.error}`, 'err'); $('#save').disabled = false; return; }
+      accentDirty = false;
+    }
+    const r = await themes.save();
+    if (!r.ok) { status(`Couldn't save the themes: ${r.error}`, 'err'); $('#save').disabled = false; return; }
     dirty = false;
     await load(); // re-read, so the page shows exactly what's in the file now
     status('Saved', 'ok');
