@@ -8,7 +8,7 @@
  *   src/config/*.yaml                         the site's settings
  *   src/i18n/<lang>.yaml                      the site's text: headings, labels, buttons, the home subheading
  */
-import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync, createWriteStream, rmSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
@@ -153,24 +153,52 @@ const IMAGE = /\.(png|jpe?g|gif|webp|avif|svg)$/i;
  * Saves an uploaded image beside a Markdown file: in the post's own folder for a <slug>/index.md post, otherwise in
  * an images/ folder next to the file (as the projects do). Returns the relative path to write in the Markdown.
  */
+/* Photos straight off a camera are 10–40 MB; every image is committed, and git keeps each one forever (GitHub warns at
+   50 MB and refuses 100 MB). The site resizes images when it builds, so nothing bigger than this is ever shown:
+   a photo is shrunk to fit it as it's added, and only that goes in the repository. */
+const MAX_EDGE = 2560;
+const MAX_UPLOAD = 200e6; // only stops absurd uploads: what's kept is the shrunk copy
+
+/** Saves an uploaded image in the Markdown file's images/ folder (never over another), shrinking a big photo first.
+ *  Returns { ref } for the Markdown: ./images/photo.jpg. */
 export function uploadImage(req, rel, name) {
   const p = editable(rel);
   if (!p.endsWith('.md')) throw new Error('Images go with Markdown files.');
-  const file = String(name ?? '').toLowerCase().replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '');
+  const file = String(name ?? '').toLowerCase().replace(/[^\w.-]+/g, '-').replace(/^[-.]+/, '').replace(/\.jpeg$/, '.jpg');
   if (!IMAGE.test(file)) throw new Error('Only images: .png, .jpg, .gif, .webp, .avif or .svg.');
-  const sub = p.endsWith('/index.md') ? '' : 'images/';
-  const dir = join(dirname(abs(p)), sub);
-  mkdirSync(dir, { recursive: true });
-  // Never overwrite: photo.jpg, photo-2.jpg, photo-3.jpg…
-  let out = file;
-  for (let i = 2; existsSync(join(dir, out)); i++) out = file.replace(/(\.\w+)$/, `-${i}$1`);
+  const dir = join(dirname(abs(p)), 'images');
   return new Promise((resolve, reject) => {
-    let size = 0;
-    const stream = createWriteStream(join(dir, out));
-    req.on('data', (c) => { size += c.length; if (size > 25e6) { req.destroy(); stream.destroy(); rmSync(join(dir, out), { force: true }); reject(new Error('Images can be 25 MB at most.')); } });
-    req.pipe(stream);
-    stream.on('finish', () => resolve({ ref: `./${sub}${out}` }));
-    stream.on('error', reject);
+    const chunks = []; let size = 0, over = false;
+    req.on('data', (c) => { if (over) return; size += c.length; if (size > MAX_UPLOAD) { over = true; chunks.length = 0; } else chunks.push(c); });
+    req.on('error', reject);
+    // The whole upload is read even when it's too big, so the answer always gets back to the page.
+    req.on('end', async () => {
+      if (over) return reject(new Error(`That file is ${Math.round(size / 1e6)} MB; images can be ${MAX_UPLOAD / 1e6} MB at most.`));
+      try {
+        let buf = Buffer.concat(chunks);
+        let note = '';
+        if (/\.(png|jpg|webp|avif)$/.test(file)) {
+          const { default: sharp } = await import('sharp');
+          const img = sharp(buf, { failOn: 'none' }).rotate(); // turn it the way the camera held it
+          const meta = await img.metadata();
+          const big = Math.max(meta.width ?? 0, meta.height ?? 0) > MAX_EDGE;
+          if (big || buf.length > 2e6) {
+            const fit = img.resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true });
+            const out = file.endsWith('.png') ? await fit.png({ compressionLevel: 9 }).toBuffer()
+              : file.endsWith('.webp') ? await fit.webp({ quality: 82 }).toBuffer()
+              : file.endsWith('.avif') ? await fit.avif({ quality: 60 }).toBuffer()
+              : await fit.jpeg({ quality: 82, mozjpeg: true }).toBuffer();
+            if (out.length < buf.length) { note = `shrunk from ${(buf.length / 1e6).toFixed(1)} MB to ${(out.length / 1e6).toFixed(1)} MB`; buf = out; }
+          }
+        }
+        mkdirSync(dir, { recursive: true });
+        // Never overwrite: photo.jpg, photo-2.jpg, photo-3.jpg…
+        let out = file;
+        for (let i = 2; existsSync(join(dir, out)); i++) out = file.replace(/(\.\w+)$/, `-${i}$1`);
+        writeFileSync(join(dir, out), buf);
+        resolve({ ref: `./images/${out}`, note });
+      } catch (e) { reject(new Error(`Couldn't read that image: ${e instanceof Error ? e.message : e}`)); }
+    });
   });
 }
 
@@ -189,12 +217,14 @@ export function uploadModel(req, name) {
   for (let i = 2; existsSync(join(abs(MODELS), out)); i++) out = file.replace(/(\.\w+)$/, `-${i}$1`);
   const dest = join(abs(MODELS), out);
   return new Promise((resolve, reject) => {
-    let size = 0;
-    const stream = createWriteStream(dest);
-    req.on('data', (c) => { size += c.length; if (size > 50e6) { req.destroy(); stream.destroy(); rmSync(dest, { force: true }); reject(new Error('Models can be 50 MB at most (keep them under ~2 MB: see the 3D models doc).')); } });
-    req.pipe(stream);
-    stream.on('finish', () => resolve({ path: `/models/${out}` }));
-    stream.on('error', reject);
+    const chunks = []; let size = 0, over = false;
+    req.on('data', (c) => { if (over) return; size += c.length; if (size > 50e6) { over = true; chunks.length = 0; } else chunks.push(c); });
+    req.on('error', reject);
+    // Read to the end even when it's too big, so the answer always gets back to the page.
+    req.on('end', () => {
+      if (over) return reject(new Error(`That model is ${Math.round(size / 1e6)} MB; models can be 50 MB at most (keep them under ~2 MB: see the 3D models doc).`));
+      try { writeFileSync(dest, Buffer.concat(chunks)); resolve({ path: `/models/${out}` }); } catch (e) { reject(e); }
+    });
   });
 }
 

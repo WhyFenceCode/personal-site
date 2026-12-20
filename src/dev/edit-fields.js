@@ -330,8 +330,11 @@ export function frontmatterFields(ctx) {
     });
     const upload = el('button', { type: 'button', className: 'ed-chip', textContent: 'Upload .glb…', onclick: () => choose('.glb', async (file) => {
       ctx.status(`Adding ${file.name}…`);
-      const res = await fetch(api('model', { name: file.name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-      const out = await res.json();
+      let res, out;
+      try {
+        res = await fetch(api('model', { name: file.name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+        out = await res.json();
+      } catch (e) { ctx.status(`Couldn't add the model: ${e instanceof Error ? e.message : e}`, 'err'); return; }
       if (!res.ok) { ctx.status(out.error, 'err'); return; }
       ctx.status(`Added ${out.path}`, 'ok'); done(out.path);
     }) });

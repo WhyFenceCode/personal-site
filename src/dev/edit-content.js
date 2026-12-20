@@ -316,10 +316,14 @@ export async function initContent(root) {
     status(`Adding ${file.name || 'the image'}…`);
     const name = file.name || `pasted-${Date.now()}.${(file.type.split('/')[1] || 'png').replace('jpeg', 'jpg')}`;
     markSaved();
-    const res = await fetch(api('image', { path: current.path, name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
-    const out = await res.json();
+    if (file.size > 200e6) { status(`That file is ${Math.round(file.size / 1e6)} MB; images can be 200 MB at most.`, 'err'); return null; }
+    let res, out;
+    try {
+      res = await fetch(api('image', { path: current.path, name }), { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file });
+      out = await res.json();
+    } catch (e) { status(`Couldn't add the image: ${e instanceof Error ? e.message : e}`, 'err'); return null; }
     if (!res.ok) { status(out.error, 'err'); return null; }
-    status(`Added ${out.ref}`, 'ok');
+    status(`Added ${out.ref}${out.note ? ` (${out.note})` : ''}`, 'ok');
     return out.ref;
   }
   async function addImage(file) {

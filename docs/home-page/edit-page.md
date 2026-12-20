@@ -51,9 +51,13 @@ boxes.
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
 - **New:** **+ New** makes a blog post (in its own folder so images can sit beside it), a project
   or a docs page from a template, and opens it. The slug is filled in from the title.
-- **Images:** **Image…**, drag one onto the editor, or paste one. It's saved next to the file (in the post's
-  folder, or an `images/` folder beside a project) and a Markdown image goes on the line after the cursor; write
-  what it shows in the `[brackets]`. A name that's taken gets `-2`, `-3`… rather than replacing a file.
+- **Images:** **Image…**, drag one onto the editor, or paste one, from anywhere on your computer. It's copied
+  into an `images/` folder beside the file (`blog/en/<post>/images/`, or `projects/en/images/`) and a Markdown
+  image goes on the line after the cursor (at the end of the text if the cursor is in the frontmatter); write what
+  it shows in the `[brackets]`. A name that's taken gets `-2`, `-3`… rather than replacing a file.
+  Big photos are shrunk as they're added: at most 2560px on the long side, turned the way the camera held them,
+  so a 30 MB camera JPEG goes in as about 1 MB. Every image is committed and git keeps it forever, and the site
+  never shows anything bigger anyway. Anything over 200 MB is refused, with a message saying so.
 - **Writing:** Ctrl/⌘+B bold, Ctrl/⌘+I italic, Ctrl/⌘+K link, and the H button for a heading. Tab indents
   (Esc then Tab moves on). The bar over the editor counts words and reading time.
 - **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
