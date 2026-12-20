@@ -160,9 +160,12 @@
 .ed-fill i { font-style: normal; color: transparent; }
 .ed-fill i:first-child { position: relative; }
 .ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0 .1em 0 -.45em; display: grid; place-items: center; color: var(--accent); font-size: .78em; line-height: 1; }
-.ed-publish { border-color: var(--accent); background: var(--accent); color: var(--fg); font-weight: 600; }
-.ed-publish:hover:not(:disabled) { border-color: var(--fg); }
-.ed-publish::before { content: "↑"; }
+/* Publish: a small card just after a draft's "draft: true" line, in the space past the end of the line. */
+.ed-publish-at { position: relative; display: inline-block; width: 0; }
+.ed-publish { position: absolute; left: 1.5ch; top: 50%; transform: translateY(-50%); pointer-events: auto; cursor: pointer; white-space: nowrap;
+  font: 600 12px/1 var(--font-sans, inherit); letter-spacing: .02em; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--fg);
+  background: var(--accent); color: var(--fg); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .2s var(--ease), box-shadow .2s; }
+.ed-publish:hover { transform: translateY(-50%) scale(1.05); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
 /* A draft in the sidebar: a highlighted tag that turns into Publish under the pointer. */
 .ed-nav li a .ed-draft { cursor: pointer; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); }
 .ed-draft::after { content: "Draft"; }

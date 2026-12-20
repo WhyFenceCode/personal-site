@@ -21,13 +21,12 @@ export async function initContent(root) {
   const fmOf = (v) => v.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
   const sync = () => {
     $('#save').disabled = !dirty();
-    $('#publish').hidden = !current || !DRAFT.test(fmOf(text.value));
     if (current || details) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
     words();
   };
   register({ dirty, save });
   // Blanks in the frontmatter («Date») drawn as chips that open a picker, and "+ Field" (edit-fields.js).
-  const fields = frontmatterFields({ text, current: () => current, sync: () => sync(), status: (t, k) => status(t, k), addImage: uploadImageFile });
+  const fields = frontmatterFields({ text, current: () => current, sync: () => sync(), status: (t, k) => status(t, k), addImage: uploadImageFile, publish: () => publish() });
 
   /* ---------- The file list, in the sidebar ---------- */
   async function loadList() { list = await (await fetch(api('files'))).json(); renderList(); }
@@ -139,7 +138,7 @@ export async function initContent(root) {
     await save();
     if (!dirty()) status('Published: it goes live once you commit and push', 'ok');
   }
-  $('#publish').onclick = () => publish();
+
 
   /** Words and reading time for Markdown (the body, not the frontmatter); lines for settings. */
   function words() {

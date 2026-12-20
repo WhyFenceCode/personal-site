@@ -137,10 +137,21 @@ export function frontmatterFields(ctx) {
   let blanks = [];
   function draw() {
     blanks = ctx.current() ? blanksIn(text.value, fields()) : [];
-    if (!blanks.length) { inner.replaceChildren(); marks.hidden = true; return; }
+    // A draft post: a Publish card just after its draft: true line.
+    const fm = fields() === BLOG ? frontmatter(text.value) : null;
+    const draft = fm && /^draft:[ \t]*true[ \t]*$/m.exec(text.value.slice(fm.start, fm.end));
+    const draftEnd = draft ? fm.start + draft.index + draft[0].length : -1;
+    if (!blanks.length && draftEnd < 0) { inner.replaceChildren(); marks.hidden = true; return; }
     marks.hidden = false;
     let html = '', at = 0;
-    blanks.forEach((b, i) => {
+    const marksAt = [...blanks.map((b, i) => ({ at: b.start, b, i })), ...(draftEnd >= 0 ? [{ at: draftEnd, publish: true }] : [])].sort((x, y) => x.at - y.at);
+    marksAt.forEach(({ b, i, publish }) => {
+      if (publish) {
+        html += esc(text.value.slice(at, draftEnd));
+        html += `<span class="ed-publish-at"><button type="button" class="ed-publish" title="Set draft: false and save. It goes live once you commit and push.">Publish ↑</button></span>`;
+        at = draftEnd;
+        return;
+      }
       html += esc(text.value.slice(at, b.start));
       html += `<span class="ed-fill" data-i="${i}" data-kind="${b.field.kind}" title="${esc(b.field.hint ?? `Fill in ${b.field.label}`)}"><i data-icon="${ICON[b.field.kind] ?? '✎'}">«</i>${esc(b.label)}<i>»</i></span>`;
       at = b.end;
@@ -157,6 +168,7 @@ export function frontmatterFields(ctx) {
   text.addEventListener('scroll', () => { place(); close(); });
   new ResizeObserver(place).observe(text);
   inner.addEventListener('mousedown', (e) => {
+    if (e.target.closest('.ed-publish')) { e.preventDefault(); ctx.publish(); return; }
     const chip = e.target.closest('.ed-fill');
     if (!chip) return;
     e.preventDefault();

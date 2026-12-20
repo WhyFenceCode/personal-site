@@ -41,7 +41,8 @@ beside a live preview of its page, which reloads when you save.
 - **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
   saved (delete the file in your code editor to remove one). A save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
   the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
-- **Publish:** an open draft post shows a highlighted **Publish** button; it sets `draft: false` and saves. A
+- **Publish:** in an open draft post, a highlighted **Publish ↑** card sits just after its `draft: true` line;
+  it sets `draft: false` and saves. A
   draft's tag in the sidebar is highlighted too and reads **Publish** under the pointer; clicking it opens the
   post and publishes it. Either way it goes live once you commit and push.
 - **Preview** switch: **None** (just the editor), **Beside** (the page next to it) or **Below** (the editor keeps
