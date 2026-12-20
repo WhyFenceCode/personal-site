@@ -17,21 +17,54 @@ const { lang, scope } = Astro.props;
   <div slot="nav" id="files" class="ed-nav-files"></div>
 
   <div class="ed-content" id="ed-content" data-scope={scope}>
+    <!-- One row: the file and its state, the tools for the text (the Markdown ones, or Write's), then the view and Save. -->
     <div class="ed-toolbar">
-      <span class="mono muted path" id="path">Pick a file</span>
-      <span class="mono" id="status" role="status" style="text-transform:none;letter-spacing:.04em"></span>
-      <div class="ed-chips">
+      <div class="ed-tb-file">
+        <span class="mono muted path" id="path">Pick a file</span>
+        <span class="mono muted" id="words"></span>
+        <span class="mono" id="status" role="status" style="text-transform:none;letter-spacing:.04em"></span>
+        <span class="mono muted" id="preview-url" hidden></span>
+      </div>
+      <div class="ed-tb-tools">
+        <button type="button" class="ed-chip ed-addfield" id="fields-btn" hidden title="Add a frontmatter field as a blank to fill in">+ Field</button>
+        <span class="ed-chips" id="md-tools">
+            <button type="button" class="ed-icon" data-md="**" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
+            <button type="button" class="ed-icon" data-md="_" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
+            <button type="button" class="ed-icon" data-md="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
+            <button type="button" class="ed-icon" data-md="h2" title="Heading" aria-label="Heading">H</button>
+          </span>
+        <span class="ed-chips" id="write-tools" hidden>
+            <select class="ed-in ed-blocktype" id="block-type" aria-label="Text type" title="What the line the cursor is in is">
+              <option value="p">Paragraph</option>
+              <option value="h2">Heading</option>
+              <option value="h3">Subheading</option>
+              <option value="h4">Small heading</option>
+              <option value="blockquote">Quote</option>
+              <option value="ul">Bulleted list</option>
+              <option value="ol">Numbered list</option>
+            </select>
+            <button type="button" class="ed-icon" data-write="bold" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
+            <button type="button" class="ed-icon" data-write="italic" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
+            <button type="button" class="ed-icon" data-write="strikeThrough" title="Strike through" aria-label="Strike through"><s>S</s></button>
+            <button type="button" class="ed-icon" data-write="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
+          </span>
+        <button type="button" class="ed-chip ed-missing" id="write-missing" hidden></button>
+      </div>
+      <div class="ed-tb-view">
+        <div class="ed-chips">
         <button type="button" class="ed-chip" id="image-btn" disabled title="Add an image next to this file and put it at the cursor. You can also drop one on the editor.">Image…</button>
         <input type="file" id="image-file" accept="image/*" hidden>
       </div>
-      <div class="ed-seg" id="preview-mode" role="radiogroup" aria-label="Preview">
-        <span class="mono">Preview</span>
+        <div class="ed-seg" id="preview-mode" role="radiogroup" aria-label="Preview">
         <button type="button" role="radio" data-mode="none" title="Just the editor">None</button>
         <button type="button" role="radio" data-mode="beside" title="The page beside the editor">Beside</button>
         <button type="button" role="radio" data-mode="below" title="The page under the editor, below the fold: scroll down to it">Below</button>
         <button type="button" role="radio" data-mode="write" title="Type in the page itself; the Markdown is written for you">Write</button>
       </div>
-      <button type="button" class="btn ed-btn" id="save" disabled title="Ctrl/⌘+S">Save</button>
+        <button type="button" class="ed-icon" id="reload" title="Reload the preview" aria-label="Reload the preview">↻</button>
+        <a class="ed-chip" id="open" target="_blank" rel="noopener">Open ↗</a>
+        <button type="button" class="btn ed-btn" id="save" disabled title="Ctrl/⌘+S">Save</button>
+      </div>
     </div>
 
     {scope === 'legal' ? (
@@ -66,40 +99,9 @@ const { lang, scope } = Astro.props;
 
     <div class="ed-split" id="split" hidden>
       <div class="ed-pane" id="editor-pane">
-        <div class="ed-pane-bar">
-          <span class="mono muted" id="words"></span>
-          <button type="button" class="ed-chip ed-addfield" id="fields-btn" hidden title="Add a frontmatter field as a blank to fill in">+ Field</button>
-          <span class="ed-chips" id="md-tools">
-            <button type="button" class="ed-icon" data-md="**" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
-            <button type="button" class="ed-icon" data-md="_" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
-            <button type="button" class="ed-icon" data-md="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
-            <button type="button" class="ed-icon" data-md="h2" title="Heading" aria-label="Heading">H</button>
-          </span>
-        </div>
         <div class="ed-textwrap"><textarea class="ed-text" id="text" spellcheck="true" aria-label="File contents"></textarea></div>
       </div>
       <div class="ed-pane ed-preview">
-        <div class="ed-pane-bar">
-          <span class="mono muted" id="preview-url"></span>
-          <span class="ed-chips" id="write-tools" hidden>
-            <select class="ed-in ed-blocktype" id="block-type" aria-label="Text type" title="What the line the cursor is in is">
-              <option value="p">Paragraph</option>
-              <option value="h2">Heading</option>
-              <option value="h3">Subheading</option>
-              <option value="h4">Small heading</option>
-              <option value="blockquote">Quote</option>
-              <option value="ul">Bulleted list</option>
-              <option value="ol">Numbered list</option>
-            </select>
-            <button type="button" class="ed-icon" data-write="bold" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
-            <button type="button" class="ed-icon" data-write="italic" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
-            <button type="button" class="ed-icon" data-write="strikeThrough" title="Strike through" aria-label="Strike through"><s>S</s></button>
-            <button type="button" class="ed-icon" data-write="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
-          </span>
-          <button type="button" class="ed-chip ed-missing" id="write-missing" hidden></button>
-          <button type="button" class="ed-icon" id="reload" title="Reload the preview" aria-label="Reload the preview">↻</button>
-          <a class="ed-chip" id="open" target="_blank" rel="noopener">Open ↗</a>
-        </div>
         <iframe id="preview" name="edit-preview" title="Page preview"></iframe>
       </div>
     </div>

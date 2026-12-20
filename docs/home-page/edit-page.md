@@ -36,7 +36,12 @@ site (section titles and their small headings over them, the home page subheadin
 navigation…); it previews the home page. Pick one and it opens
 beside a preview of its page. For Markdown files the preview follows what you type before you save (a moment
 after you stop): your text, rendered the way the site renders it, in place of the page's own, with the title too.
-The address over it says **· unsaved** while it shows unsaved text. Saving reloads the real page.
+Saving reloads the real page. The preview leaves out the site's header, since the editor is the frame.
+
+Everything for the open file is in one row at the top: its path, word count and saved state, the formatting
+tools, **Image…**, the view switch (**None · Beside · Below · Write**), ↻ to reload the preview, **Open ↗** to
+open the page in its own tab, and **Save**. The text and the page sit side by side with one line between them, no
+boxes.
 
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
 - **New:** **+ New** makes a blog post (in its own folder so images can sit beside it), a project
@@ -63,7 +68,7 @@ The address over it says **· unsaved** while it shows unsaved text. Saving relo
   summary, the line you're on, a post with no text yet) show a small grey prompt behind a grey block. The cursor
   is the block from the site's intro, in the accent colour: it moves along as you type, and on an empty spot it
   sits in colour in front of the prompt until you start writing.
-  - **The toolbar** over the page: what the line you're in is (**Paragraph**, **Heading**, **Subheading**,
+  - **The toolbar** (in the top row, in place of the Markdown tools): what the line you're in is (**Paragraph**, **Heading**, **Subheading**,
     **Small heading**, **Quote**, **Bulleted list**, **Numbered list**), then bold, italic, strike-through and link.
     Ctrl/⌘+B, I, K and S work in the page too.
   - **The title and summary** at the top of a post or project can be typed into as well; they go in the

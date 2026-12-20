@@ -256,6 +256,19 @@ export async function initContent(root) {
     if (title && heading) heading.textContent = title;
     return true;
   }
+  /** The page in the preview without the site's header (and the banner over it): the editor is the frame now. */
+  function plainPage() {
+    try {
+      const doc = $('#preview').contentDocument;
+      if (!doc?.head || doc.getElementById('ed-plain')) return;
+      const st = doc.createElement('style');
+      st.id = 'ed-plain';
+      st.textContent = `.site-header, [data-banner] { display: none !important; } html { --header-h: 0px !important; --banner-h: 0px !important; }`;
+      doc.head.append(st);
+      // A link clicked inside the preview swaps the head without a load; put the style back each time.
+      doc.addEventListener('astro:after-swap', () => { if (!doc.getElementById('ed-plain')) doc.head.append(st); });
+    } catch {}
+  }
   function liveBadge(on, error) {
     const u = $('#preview-url');
     u.classList.toggle('live', on);
@@ -265,6 +278,7 @@ export async function initContent(root) {
   // A page that loads (a save, the dev server reloading, ↻) starts from the saved file; put unsaved text back on it.
   $('#preview').addEventListener('load', () => {
     shown = null; liveBadge(false);
+    plainPage();
     // (The dev server may reload it more than once after a save, so the place is kept for a few seconds.)
     if (keepScroll && Date.now() < keepScroll.until) { const { y } = keepScroll; setTimeout(() => { try { $('#preview').contentWindow.scrollTo(0, y); } catch {} }, 80); }
     if (write.on) write.loaded(); else if (current && fileDirty()) live();

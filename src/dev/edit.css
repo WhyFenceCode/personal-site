@@ -132,19 +132,33 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-content > .ed-split, .ed-content > .ed-blank { flex: 1 1 auto; min-height: 420px; height: auto; }
 .ed-content:has(> .ed-split.below:not([hidden])) { height: auto; }
 .ed-toolbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; position: sticky; top: var(--header-h); z-index: 4; background: var(--bg); padding: 10px 0; border-bottom: 1.5px solid var(--fg); }
+/* One row: the file on the left (path, words, saved state), the text tools, then the view switch and Save. */
+.ed-toolbar { flex-wrap: nowrap; padding: 8px 0; gap: 14px; }
+.ed-toolbar > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.ed-tb-file { flex: 1 1 auto; gap: 12px !important; }
+.ed-tb-file #status { flex: 0 0 auto; }
+.ed-tb-file #words { flex: none; text-transform: none; letter-spacing: .04em; }
+.ed-tb-tools { flex: none; }
+.ed-tb-tools:not(:has(> :not([hidden]):not(:empty))) { display: none !important; }
+.ed-tb-view { flex: none; }
+.ed-toolbar .ed-btn { padding: 7px 18px; font-size: 12px; }
+@media (max-width: 1300px) { .ed-tb-file #words { display: none; } }
 /* The status stays on one line (the full text is its tooltip), so the toolbar never wraps under it. */
 .ed-toolbar #status { min-width: 0; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-toolbar .path { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
-.ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; height: max(480px, calc(100svh - var(--header-h) - 110px)); }
+.ed-toolbar .path { flex: 0 1 auto; min-width: 60px; direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
+.ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; height: max(480px, calc(100svh - var(--header-h) - 110px)); }
 .ed-split.none { grid-template-columns: minmax(0, 1fr); }
 .ed-split.none .ed-preview { display: none; }
 /* Below: the editor keeps the screen, and the page waits under the fold at the same height. */
 .ed-content > .ed-split.below { grid-template-columns: minmax(0, 1fr); flex: none; grid-auto-rows: max(480px, calc(100dvh - 130px)); }
-.ed-pane { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1.5px solid var(--fg); border-radius: 6px; overflow: hidden; min-height: 0; }
+/* No cards: the text and the page sit straight on the page, split down the middle by one hairline (across, in Below). */
+.ed-pane { position: relative; display: grid; grid-template-rows: minmax(0, 1fr); overflow: hidden; min-height: 0; }
+.ed-split.beside > .ed-preview { border-left: 1px solid var(--line); }
+.ed-split.below > .ed-preview { border-top: 1px solid var(--line); }
 .ed-pane-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
 .ed-pane-bar .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
 .ed-textwrap { position: relative; min-height: 0; overflow: hidden; }
-.ed-text { display: block; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 18px 20px 60px; background: color-mix(in srgb, var(--fg) 3%, transparent); color: var(--fg); font: 13.5px/1.7 var(--font-mono); tab-size: 2; }
+.ed-text { display: block; width: 100%; height: 100%; resize: none; border: 0; outline: 0; padding: 22px 24px 60px 0; background: none; color: var(--fg); font: 13.5px/1.7 var(--font-mono); tab-size: 2; }
 .ed-pane.over::after { content: "Drop the image to add it here"; position: absolute; inset: 10px; display: grid; place-items: center; border: 1.5px dashed var(--fg); border-radius: 6px; background: color-mix(in srgb, var(--bg) 85%, transparent); font-weight: 600; pointer-events: none; }
 .ed-preview iframe { width: 100%; height: 100%; border: 0; background: var(--bg); }
 .ed-blank { display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; color: var(--muted); padding: 40px; border: 1.5px dashed var(--line); border-radius: 6px; height: max(420px, calc(100svh - var(--header-h) - 160px)); }
@@ -262,10 +276,12 @@ html[data-chrome="off"] { --header-h: 0px; }
 /* Write: the page takes the whole width and is typed into (edit-write.js); its tools take the address's place. */
 .ed-split.write:not(.cant-write) { grid-template-columns: minmax(0, 1fr); }
 .ed-split.write:not(.cant-write) #editor-pane { display: none; }
-.ed-split.write:not(.cant-write) #preview-url { flex: 0 1 auto; max-width: 28ch; }
-.ed-split:not(.write) #write-tools, .ed-split.cant-write #write-tools, .ed-split.cant-write #write-missing { display: none; }
+/* With no file open (the blank page, Legal's Details form) there's nothing to format, preview or open. */
+.ed-content:has(> .ed-split[hidden]) :is(.ed-tb-tools, #reload, #open, #preview-mode, #image-btn) { display: none !important; }
+/* The toolbar shows the Markdown tools for the text, or Write's tools for the page, never both. */
+.ed-content:has(> .ed-split.write:not(.cant-write)) :is(#md-tools, #fields-btn) { display: none; }
+.ed-content:has(> .ed-split:not(.write)) #write-tools, .ed-content:has(> .ed-split.cant-write) :is(#write-tools, #write-missing) { display: none; }
 #write-tools { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
-@media (max-width: 1000px) { .ed-split.write #preview-url { display: none; } }
 .ed-blocktype { width: auto; min-width: 150px; padding: 4px 8px; font-size: 13px; }
 .ed-missing { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 #preview-url.err::after { content: " · can't show unsaved"; color: #B3261E; }
