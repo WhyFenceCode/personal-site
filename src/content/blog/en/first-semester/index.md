@@ -1,12 +1,12 @@
 ---
 title: One Down, Seven to Go
-date: 2026-12-21
+date: 2026-12-22T01:00:00Z
 summary: One semester in at Queen's Engineering.
 cover: ./images/7iv01192.jpg
 coverAlt: Leather Queen's GPA Jacket
 coverFocus: "51% 45%"
 tags: [University]
-published: 2026-12-21
+published: date
 ---
 
 Ever since the start of elementary school I have known that I wanted to do something sciences related with my future, having always had a penchant for understanding the world around me. In grade 8 and 9 I took metalshop classes, and here these ideas evolved from simply understanding the world around me to getting to influence it in positive ways. Last year as I was applying for university and formalizing what I wanted to do with the rest of my life, I was elated to get into engineering at Queen’s University, where I am just wrapping up my first semester.
@@ -17,7 +17,7 @@ I was also afraid to leave behind my old friends and travel across the country t
 
 The community started from the very first moments, pulling up outside my dorm at 10 am in the morning, to be greeted by move-in helpers, who it would later turn out, by chance, were my FRECs (Orientation Leaders). Day one was largely dedicated to move-in, but the events really kicked off the next morning, when we walked to the school stadium, learning the engineering chant along the way. From then on our day was planned so well that we never had even a moment to feel homesick or alone.
 
-::image[Flying to Queen’s in September to begin Engineering]{src="./images/img10191.jpg" alt="Describe the image"}
+::image[Flying to Queen’s in September to begin Engineering]{src="./images/img10191.jpg" alt="Describe the image" focus="56% 43%"}
 
 After the introduction to Queens at the stadium, and a rushed lunch, the engineering society took over, storming into the gym and raising the atmosphere through the roof. The FRECs, our leaders, covered in purple and their engineering jackets, chased us out of the building, still running on adrenaline, as we found out what sort of awesome we were in store for. This high energy orientation was exactly what was needed as a class, bonding us through shared experiences and keeping us looking forward to the next weekend of orientation.
 
