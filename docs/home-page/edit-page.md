@@ -41,6 +41,9 @@ beside a live preview of its page, which reloads when you save.
 - **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
   saved (delete the file in your code editor to remove one). A save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
   the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
+- **Publish:** an open draft post shows a highlighted **Publish** button; it sets `draft: false` and saves. A
+  draft's tag in the sidebar is highlighted too and reads **Publish** under the pointer; clicking it opens the
+  post and publishes it. Either way it goes live once you commit and push.
 - **Preview** switch: **None** (just the editor), **Beside** (the page next to it) or **Below** (the editor keeps
   the screen and the page waits under it: scroll down to see it). It remembers your choice. **Open ↗** opens the
   page in its own tab. Settings files preview the home page.
@@ -51,9 +54,12 @@ beside a live preview of its page, which reloads when you save.
   - **+ Field** (over the editor) lists the fields this kind of file can have and doesn't yet, with what each
     does; picking one adds it as a blank, in the usual order.
   - **New** posts and projects open with their empty fields as blanks, including the **cover** (posts) or
-    **card image** (projects). A post's cover is an image or nothing; a project's card is an **Image** (upload),
-    a **3D model** (pick one from `public/models/` or upload a `.glb`), the **Live site** (asks for its address)
-    or **Art** (pick one of the drawings). Picking an image as a post's cover also asks you to describe it.
+    **picture** (projects). A post's cover is an image or nothing (that's all a post's frontmatter allows; a
+    model, repo or site can still go in the text with `::model`, `::repo` and `::site`). A project's picture is
+    an **Image** (upload), a **3D model** (pick one from `public/models/` or upload a `.glb`), the **Live site**
+    (asks for its address), a **GitHub repo** (the repo viewer on top; paste the link or type owner/name),
+    **Art** (pick one of the drawings) or **Nothing** (no window on top). Picking an image as a post's cover
+    also asks you to describe it.
   - A file isn't saved while a blank is left (the build would fail on it); the status says which.
 - Deleting or renaming a file isn't done here: do that in your code editor.
 

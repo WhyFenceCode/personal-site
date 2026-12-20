@@ -17,8 +17,11 @@ export async function initContent(root) {
   const details = scope === 'legal' ? legalForm($('#details'), () => sync()) : null;
   const dirty = () => fileDirty() || !!details?.dirty();
   const status = (t, k) => setStatus($('#status'), t, k);
+  const DRAFT = /^draft:[ \t]*true[ \t]*$/m;
+  const fmOf = (v) => v.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
   const sync = () => {
     $('#save').disabled = !dirty();
+    $('#publish').hidden = !current || !DRAFT.test(fmOf(text.value));
     if (current || details) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
     words();
   };
@@ -40,7 +43,8 @@ export async function initContent(root) {
           ...(current?.path === x.path && { ariaCurrent: 'page' }),
           onclick: (e) => { e.preventDefault(); open(x.path); },
         }, el('span', { className: 't', textContent: x.title }),
-          x.draft && el('span', { className: 'ed-tag', textContent: 'draft' }),
+          // A draft's tag reads "Publish" on hover; clicking it opens the post and publishes it.
+          x.draft && el('span', { className: 'ed-tag ed-draft', title: 'Publish this post', onclick: (e) => { e.preventDefault(); e.stopPropagation(); publish(x.path); } }),
           x.date && g === 'Blog' && el('span', { className: 'd', textContent: x.date.slice(0, 7) }))))));
     }).filter(Boolean);
     if (details) groups.unshift(el('div', { className: 'ed-group' },
@@ -121,6 +125,21 @@ export async function initContent(root) {
     loadList(); // the title or draft flag may have changed
   }
   $('#save').onclick = save;
+
+  /** Publish a draft post: draft: false in its frontmatter (one undo step), then save. */
+  async function publish(path) {
+    if (path && path !== current?.path) { await open(path); if (current?.path !== path) return; }
+    const m = DRAFT.exec(fmOf(text.value));
+    if (!m) return;
+    const at = 4 + m.index; // after the opening "---\n"
+    text.focus({ preventScroll: true });
+    text.setSelectionRange(at, at + m[0].length);
+    document.execCommand('insertText', false, 'draft: false');
+    sync();
+    await save();
+    if (!dirty()) status('Published: it goes live once you commit and push', 'ok');
+  }
+  $('#publish').onclick = () => publish();
 
   /** Words and reading time for Markdown (the body, not the frontmatter); lines for settings. */
   function words() {

@@ -154,9 +154,20 @@
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, var(--bg)); transition: background .2s, outline-color .2s; }
 .ed-fill:hover { outline-style: solid; background: color-mix(in srgb, var(--accent) 28%, var(--bg)); }
 /* The « » become the chip's ends: an icon on the left, room on the right. */
+/* The chip reaches a little further left than its «, into the space before it (padding and margin cancel, so the
+   text doesn't move), and the glyph sits there, smaller, clear of the label's first letter. */
+.ed-fill { padding-left: .45em; margin-left: -.45em; }
 .ed-fill i { font-style: normal; color: transparent; }
 .ed-fill i:first-child { position: relative; }
-.ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0; display: grid; place-items: center; color: var(--accent); font-size: .9em; }
+.ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0 .1em 0 -.45em; display: grid; place-items: center; color: var(--accent); font-size: .78em; line-height: 1; }
+.ed-publish { border-color: var(--accent); background: var(--accent); color: var(--fg); font-weight: 600; }
+.ed-publish:hover:not(:disabled) { border-color: var(--fg); }
+.ed-publish::before { content: "↑"; }
+/* A draft in the sidebar: a highlighted tag that turns into Publish under the pointer. */
+.ed-nav li a .ed-draft { cursor: pointer; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); }
+.ed-draft::after { content: "Draft"; }
+.ed-nav li a .ed-draft:hover { background: var(--accent); }
+.ed-draft:hover::after { content: "Publish ↑"; }
 .ed-addfield { border-style: dashed; border-color: var(--accent); }
 .ed-addfield:hover:not(:disabled) { border-style: solid; border-color: var(--accent); }
 

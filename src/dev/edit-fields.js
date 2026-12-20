@@ -29,10 +29,10 @@ const PROJECTS = [
   { key: 'stack', label: 'Stack', kind: 'list', hint: 'Tools and languages' },
   { key: 'services', label: 'Services', kind: 'list' },
   { key: 'summary', label: 'Summary', kind: 'long', need: true, hint: 'One line, on the card and in link previews' },
-  { key: 'cover', label: 'Card image', kind: 'header', hint: 'What the project card and page show: an image, a 3D model, the live site or art' },
+  { key: 'cover', label: 'Picture', kind: 'header', hint: 'What the project\'s card and the top of its page show' },
   { key: 'model', label: '3D model', kind: 'model', hint: 'A .glb in public/models/ to spin on the card' },
   { key: 'live', label: 'Live site', kind: 'url', hint: 'The site itself: "Visit the site", screenshot and live preview' },
-  { key: 'repo', label: 'GitHub repo', kind: 'text', hint: 'owner/name of a public repo' },
+  { key: 'repo', label: 'GitHub repo', kind: 'repo', hint: 'A public repo: owner/name, or paste its GitHub link' },
   { key: 'showcase', label: 'Top of the page', kind: 'enum', options: ['site', 'repo', 'none'], hint: 'site = the browser frame, repo = the repo viewer (needs repo), none' },
   { key: 'art', label: 'Placeholder art', kind: 'enum', options: ARTS, hint: 'Drawn when there is no cover, model or screenshot' },
   { key: 'featured', label: 'Featured', kind: 'bool', hint: 'Featured projects come first on the home page' },
@@ -83,6 +83,8 @@ export function yamlStr(s, inFlow = false) {
 }
 const yamlList = (s) => `[${String(s).split(',').map((x) => x.trim()).filter(Boolean).map((x) => yamlStr(x, true)).join(', ')}]`;
 
+const ICON = { repo: '⌥', date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
+
 /* ---------- Where things are in the text ---------- */
 const BLANK = /«([^«»\n]{1,60})»/g;
 /** The frontmatter's text range (between the --- lines), or null. */
@@ -117,7 +119,6 @@ function lineOf(value, key) {
   return m ? [fm.start + m.index, fm.start + m.index + m[0].length] : null;
 }
 
-const ICON = { date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;');
 
 /**
@@ -179,10 +180,10 @@ export function frontmatterFields(ctx) {
   }
   /** Opens the picker of the blank that starts at or after `from` on the same line, after the text has been redrawn. */
   function openNext(from) {
-    requestAnimationFrame(() => {
+    setTimeout(() => {
       const i = blanks.findIndex((b) => b.start >= from && !text.value.slice(from, b.start).includes('\n'));
       if (i >= 0) openPicker(blanks[i], inner.querySelector(`[data-i="${i}"]`));
-    });
+    }, 0);
   }
   const setValue = (b, v) => { replace(b.start, b.end, v); close(); text.setSelectionRange(b.start + v.length, b.start + v.length); };
   /** Swaps the blank's whole line for other lines (which may hold blanks of their own; the first one opens). */
@@ -197,6 +198,18 @@ export function frontmatterFields(ctx) {
     if (!keysIn(text.value).includes(key)) return setLines(b, `${key}: «${label}»\n`);
     setLines(b, '');
     ctx.status(`This file already has ${key}: change it on its own line`, 'ok');
+  }
+  /** The repo viewer on top: repo (a blank, unless the file has one) and showcase: repo. */
+  function repoTop(b) {
+    const have = keysIn(text.value);
+    const lines = (have.includes('repo') ? '' : 'repo: «GitHub repo»\n') + (have.includes('showcase') ? '' : 'showcase: repo\n');
+    setLines(b, lines);
+    if (have.includes('showcase')) ctx.status('Set showcase: repo on its own line to show the repo on top', 'ok');
+  }
+  /** No window on top: showcase: none (the card falls back to art). */
+  function nothingTop(b) {
+    if (keysIn(text.value).includes('showcase')) { setLines(b, ''); ctx.status('Set showcase: none on its own line', 'ok'); return; }
+    setLines(b, 'showcase: none\n');
   }
   /** Adds a field the file doesn't have, in the schema's order, as a blank, and opens its picker. */
   function addField(f) {
@@ -224,7 +237,7 @@ export function frontmatterFields(ctx) {
     const below = r.bottom + 8 + pop.offsetHeight < innerHeight;
     pop.style.top = `${(below ? r.bottom + 8 : Math.max(12, r.top - 8 - pop.offsetHeight)) + scrollY}px`;
     document.addEventListener('mousedown', outside, true);
-    requestAnimationFrame(() => pop?.querySelector('input, textarea, button.ed-pick')?.focus());
+    setTimeout(() => pop?.querySelector('input, textarea, button.ed-pick')?.focus(), 0);
   }
   const head = (f) => el('div', { className: 'ed-pop-head' },
     el('p', { className: 'mono', textContent: f.label }),
@@ -247,6 +260,11 @@ export function frontmatterFields(ctx) {
     text: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: b.field.label }), (v) => (v.trim() ? yamlStr(v) : null)),
     url: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'url', placeholder: 'https://' }), (v) => (/^https?:\/\/\S+$/.test(v.trim()) ? v.trim() : (ctx.status('That needs to be a full address, starting with https://', 'err'), null))),
     long: (b) => inputPicker(b, el('textarea', { className: 'ed-in ed-area', rows: 3, placeholder: 'Ctrl/⌘+Enter to apply' }), (v) => (v.trim() ? yamlStr(v.replace(/\s*\n\s*/g, ' ')) : null)),
+    repo: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: 'owner/name' }), (v) => {
+      const m = v.trim().replace(/\.git$/, '').match(/^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)\/?$/);
+      if (!m) { ctx.status('A repo is owner/name, like withastro/astro, or its GitHub link', 'err'); return null; }
+      return m[1];
+    }),
     list: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: 'Comma, separated, values' }), yamlList),
     date: (b) => {
       const input = el('input', { className: 'ed-in', type: 'date', value: today() });
@@ -274,7 +292,9 @@ export function frontmatterFields(ctx) {
             pick('Image', image, 'Upload a picture or screenshot'),
             pick('3D model', () => swap(b, 'model', '3D model'), 'A .glb that spins on the card'),
             pick('Live site', () => swap(b, 'live', 'Live site'), 'Its screenshot, and a live preview'),
-            pick('Art', () => swap(b, 'art', 'Placeholder art'), 'One of the site\'s drawings'),
+            pick('GitHub repo', () => repoTop(b), 'The repo viewer at the top of the page'),
+            pick('Art', () => swap(b, 'art', 'Placeholder art'), 'One of the site\'s drawings, on the card'),
+            pick('Nothing', () => nothingTop(b), 'No window at the top; the card shows art'),
           ];
       return [el('div', { className: 'ed-picks' }, picks)];
     },
