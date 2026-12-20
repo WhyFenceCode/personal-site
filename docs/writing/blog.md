@@ -42,7 +42,7 @@ Optional fields:
 
 Only one thing goes at the top: if a post has more than one of these, the first in the order `cover`, `model`, `live`,
 `repo` wins. Only an image shows on the post's card on the blog page.
-| `tags` | `[Sailing, Hardware]` | Shown on the post; the blog page can filter by them. |
+| `tags` | `[Sailing, Hardware]` | For the filter on the blog page. Not shown on the post itself. |
 | `draft` | `true` | Only shows in `pnpm dev`. Never published. |
 | `updated` | `2026-12-02` | Adds an "Updated" date under the title. |
 
