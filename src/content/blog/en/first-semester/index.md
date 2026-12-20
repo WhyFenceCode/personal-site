@@ -3,7 +3,7 @@ title: One Down, Seven to Go
 date: 2026-12-22T01:00:00Z
 summary: One semester in at Queen's Engineering.
 cover: ./images/7iv01192.jpg
-coverAlt: Leather Queen's GPA Jacket
+coverAlt: Leather Queen's Engineering GPA Jacket
 coverFocus: "51% 45%"
 tags: [University]
 published: date
