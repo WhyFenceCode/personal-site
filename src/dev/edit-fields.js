@@ -92,6 +92,36 @@ const ICON = { publish: '↑', focus: '⌖', repo: '⌥', date: '▦', month: '�
 
 /* ---------- Where things are in the text ---------- */
 const BLANK = /«([^«»\n]{1,60})»/g;
+/** A date or date-and-time value as the editor shows it, in your own time zone: "Dec 21, 2026" or "Dec 21, 2026, 3:00 PM". */
+function niceWhen(v) {
+  const s = String(v).replace(/^["']|["']$/g, '');
+  if (/^\d{4}-\d\d-\d\d$/.test(s)) return new Date(`${s}T00:00:00Z`).toLocaleDateString(undefined, { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+  const d = new Date(s);
+  return isNaN(+d) ? s : d.toLocaleString(undefined, { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+}
+/** A date value split into your local day and time ("" when it has no time), for the pickers. */
+function localParts(v) {
+  const s = String(v ?? '').replace(/^["']|["']$/g, '');
+  if (/^\d{4}-\d\d-\d\d$/.test(s)) return [s, ''];
+  const d = new Date(s);
+  if (isNaN(+d)) return [new Date().toLocaleDateString('sv'), ''];
+  return [d.toLocaleDateString('sv'), d.toTimeString().slice(0, 5)];
+}
+/** A local day and (optional) time from the pickers, as the file keeps it: the day alone, or the moment in UTC. */
+function toUtc(day, time) {
+  if (!day) return null;
+  if (!time) return day;
+  return new Date(`${day}T${time}`).toISOString().replace(/\.\d{3}Z$/, 'Z');
+}
+/** What a filled-in field's pill says. */
+function niceValue(f, v) {
+  const s = v.replace(/^["']|["']$/g, '');
+  if (f.kind === 'date') return niceWhen(v);
+  if (f.kind === 'publish') return s === 'true' ? 'Published' : s === 'false' ? 'Draft' : s === 'date' ? 'On its date' : `On ${niceWhen(v)}`;
+  if (f.kind === 'header' || f.kind === 'model') return s.split('/').pop();
+  if (f.kind === 'bool') return s === 'true' ? 'Yes' : 'No';
+  return s;
+}
 /** The frontmatter's text range (between the --- lines), or null. */
 function frontmatter(value) {
   const m = value.match(/^---\n([\s\S]*?)\n---(\n|$)/);
@@ -108,6 +138,22 @@ function blanksIn(value, fields) {
     const key = value.slice(lineStart, start).match(/^\s*(?:-\s+)?([\w-]+)\s*:/)?.[1];
     const field = fields?.find((f) => f.key === key) ?? { key, label: m[1], kind: 'text' };
     out.push({ start, end: start + m[0].length, label: m[1], field });
+  }
+  return out;
+}
+/** Fields with a value already, one line each, that have a picker: a pill sits over the value, to change it. */
+const PILLED = new Set(['date', 'publish', 'header', 'model', 'url', 'repo', 'enum', 'bool', 'focus', 'month', 'year', 'number']);
+function filledIn(value, fields, skipLine) {
+  const fm = frontmatter(value);
+  if (!fm || !fields) return [];
+  const out = [], body = value.slice(fm.start, fm.end);
+  for (const m of body.matchAll(/^([\w-]+)([ \t]*:[ \t]*)([^\n]*?)[ \t]*$/gm)) {
+    const field = fields.find((f) => f.key === m[1]);
+    if (!field || !PILLED.has(field.kind) || !m[3] || m[3].includes('«') || /^[|>[{]$/.test(m[3])) continue;
+    const lineStart = fm.start + m.index, start = lineStart + m[1].length + m[2].length;
+    if (lineStart === skipLine) continue;
+    if (field.kind === 'publish' && /^false$/.test(m[3])) continue; // the Publish chip sits there instead
+    out.push({ start, end: start + m[3].length, label: niceValue(field, m[3]), value: m[3], field, filled: true });
   }
   return out;
 }
@@ -140,8 +186,12 @@ export function frontmatterFields(ctx) {
   const inner = el('div', { className: 'ed-marks-in' });
   marks.append(inner); wrap.append(marks);
   let blanks = [];
+  // The line the cursor is on shows its plain text, so it can be typed into; other filled-in lines get their pill.
+  const caretLine = () => (document.activeElement === text ? text.value.lastIndexOf('\n', text.selectionStart - 1) + 1 : -1);
+  let drawnLine = -2;
   function draw() {
-    blanks = ctx.current() ? blanksIn(text.value, fields()) : [];
+    drawnLine = caretLine();
+    blanks = ctx.current() ? [...blanksIn(text.value, fields()), ...filledIn(text.value, fields(), drawnLine)].sort((x, y) => x.start - y.start) : [];
     // A draft post or project: a Publish card just after its published: false (or old draft: true) line.
     const fm = fields() === BLOG || fields() === PROJECTS ? frontmatter(text.value) : null;
     const draft = fm && /^(?:published:[ \t]*false|draft:[ \t]*true)[ \t]*$/m.exec(text.value.slice(fm.start, fm.end));
@@ -158,6 +208,11 @@ export function frontmatterFields(ctx) {
         return;
       }
       html += esc(text.value.slice(at, b.start));
+      if (b.filled) {
+        html += `<span class="ed-val" data-i="${i}">${esc(b.value)}<button type="button" class="ed-valpill" data-i="${i}" title="Change ${esc(b.field.label)}"><i>${ICON[b.field.kind] ?? '✎'}</i>${esc(b.label)}</button></span>`;
+        at = b.end;
+        return;
+      }
       html += `<span class="ed-fill" data-i="${i}" data-kind="${b.field.kind}" title="${esc(b.field.hint ?? `Fill in ${b.field.label}`)}"><i data-icon="${ICON[b.field.kind] ?? '✎'}">«</i>${esc(b.label)}<i>»</i></span>`;
       at = b.end;
     });
@@ -174,11 +229,14 @@ export function frontmatterFields(ctx) {
     inner.style.transform = `translate(${-text.scrollLeft}px, ${-text.scrollTop}px)`;
   }
   text.addEventListener('input', draw);
+  // Moving the cursor onto or off a filled-in line swaps its pill for the text, or back.
+  const moved = () => { if (caretLine() !== drawnLine) draw(); };
+  for (const ev of ['keyup', 'mouseup', 'focus', 'blur']) text.addEventListener(ev, moved);
   text.addEventListener('scroll', () => { place(); close(); });
   new ResizeObserver(place).observe(text);
   inner.addEventListener('mousedown', (e) => {
     if (e.target.closest('.ed-publish')) { e.preventDefault(); ctx.publish(); return; }
-    const chip = e.target.closest('.ed-fill');
+    const chip = e.target.closest('.ed-fill, .ed-valpill');
     if (!chip) return;
     e.preventDefault();
     openPicker(blanks[+chip.dataset.i], chip);
@@ -186,7 +244,7 @@ export function frontmatterFields(ctx) {
   // Enter with the cursor in a blank opens its picker.
   text.addEventListener('keydown', (e) => {
     if (e.key !== 'Enter' || e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
-    const i = blanks.findIndex((b) => text.selectionStart > b.start && text.selectionStart < b.end);
+    const i = blanks.findIndex((b) => !b.filled && text.selectionStart > b.start && text.selectionStart < b.end);
     if (i < 0) return;
     e.preventDefault();
     openPicker(blanks[i], inner.querySelector(`[data-i="${i}"]`));
@@ -247,7 +305,7 @@ export function frontmatterFields(ctx) {
   /* ---- The picker: a small card under the chip ---- */
   let pop = null;
   function close() { pop?.remove(); pop = null; document.removeEventListener('mousedown', outside, true); }
-  const outside = (e) => { if (pop && !pop.contains(e.target) && !e.target.closest?.('.ed-fill, #fields-btn')) close(); };
+  const outside = (e) => { if (pop && !pop.contains(e.target) && !e.target.closest?.('.ed-fill, .ed-valpill, #fields-btn')) close(); };
   function popAt(anchor, ...kids) {
     close();
     pop = el('div', { className: 'ed-pop', role: 'dialog' }, ...kids);
@@ -287,11 +345,18 @@ export function frontmatterFields(ctx) {
       return m[1];
     }),
     list: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'text', placeholder: 'Comma, separated, values' }), yamlList),
+    // A day, and a time if you want one: picked in your own time zone, kept in the file in UTC.
     date: (b) => {
-      const input = el('input', { className: 'ed-in', type: 'date', value: today() });
-      const [i, acts] = inputPicker(b, input, (v) => v || null);
-      acts.prepend(el('button', { type: 'button', className: 'ed-chip', textContent: 'Today', onclick: () => setValue(b, today()) }));
-      return [i, acts];
+      const [d0, t0] = b.filled ? localParts(b.value) : [today(), ''];
+      const day = el('input', { className: 'ed-in', type: 'date', value: d0 });
+      const time = el('input', { className: 'ed-in', type: 'time', value: t0, title: 'Optional. Your time zone; saved in UTC' });
+      const apply = () => { const v = toUtc(day.value, time.value); if (v) setValue(b, v); };
+      for (const i of [day, time]) i.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); apply(); } });
+      return [el('div', { className: 'ed-pick-row' }, day, time),
+        el('p', { className: 'ed-hint', textContent: `Time is optional, in your time zone (${Intl.DateTimeFormat().resolvedOptions().timeZone}); it's saved in UTC.` }),
+        actions(b,
+          el('button', { type: 'button', className: 'ed-chip', textContent: 'Now', onclick: () => setValue(b, toUtc(today(), new Date().toTimeString().slice(0, 5))) }),
+          el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Apply', onclick: apply }))];
     },
     month: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'month', value: today().slice(0, 7) }), (v) => (v ? `"${v}"` : null)),
     year: (b) => inputPicker(b, el('input', { className: 'ed-in', type: 'number', value: new Date().getFullYear(), min: 1990, max: 2100, style: 'width:120px;text-align:left' }), (v) => (/^\d{4}$/.test(v) ? v : null)),
@@ -302,14 +367,16 @@ export function frontmatterFields(ctx) {
     // When it goes live: now, a draft, on the post's date, or on a day picked here.
     publish: (b) => {
       const blog = fieldsOf(ctx.current()?.path) === BLOG;
-      const day = el('input', { className: 'ed-in', type: 'date', value: today() });
+      const when = b.filled && /^["']?\d{4}-/.test(b.value) ? localParts(b.value) : [today(), ''];
+      const day = el('input', { className: 'ed-in', type: 'date', value: when[0] });
+      const time = el('input', { className: 'ed-in', type: 'time', value: when[1], title: 'Optional. Your time zone; saved in UTC' });
       return [el('div', { className: 'ed-picks' },
         pick('Now', () => setValue(b, 'true'), 'Live once you commit and push'),
         pick('Not yet (draft)', () => setValue(b, 'false'), 'Only under pnpm dev'),
         blog && pick('On its date', () => setValue(b, 'date'), 'Goes live on the post\'s date: field'),
-        el('div', { className: 'ed-pick-row' }, el('b', { textContent: 'On a day' }), day,
-          el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Set', onclick: () => day.value && setValue(b, day.value) }))),
-        el('p', { className: 'ed-hint', textContent: 'A scheduled one goes live with the first build on or after its day: the site rebuilds every morning (09:17 UTC).' }),
+        el('div', { className: 'ed-pick-row' }, el('b', { textContent: 'On a day' }), day, time,
+          el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Set', onclick: () => { const v = toUtc(day.value, time.value); if (v) setValue(b, v); } }))),
+        el('p', { className: 'ed-hint', textContent: 'The time is optional, in your time zone, saved in UTC. It goes live with the first build after that moment: the site rebuilds every morning (09:17 UTC).' }),
         actions(b)];
     },
     // Click the spot on the cover that has to stay in view; it's saved as "x% y%".

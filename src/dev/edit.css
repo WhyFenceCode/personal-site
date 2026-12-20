@@ -193,6 +193,14 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0 .1em 0 -.45em; display: grid; place-items: center; color: var(--accent); font-size: .78em; line-height: 1; }
 /* Publish: a chip like the blanks, just after a draft's "draft: true" line, in the space past the end of the line.
    The anchor is an empty inline box on that line, so the chip centres on the line's text. */
+/* A filled-in field's value: covered by a pill saying it plainly; click the pill to change it, click the line to type. */
+.ed-val { position: relative; }
+.ed-valpill { position: absolute; left: -.2em; top: 50%; transform: translateY(-50%); pointer-events: auto; cursor: pointer; white-space: nowrap;
+  font: inherit; font-size: .92em; line-height: 1.5; color: var(--fg); padding: 0 .6em; border-radius: 999px;
+  border: 1px dashed color-mix(in srgb, var(--accent) 70%, transparent); background: color-mix(in srgb, var(--accent) 10%, var(--bg));
+  box-shadow: 0 0 0 .3em var(--bg); min-width: calc(100% + .4em); text-align: left; }
+.ed-valpill:hover { border-style: solid; background: color-mix(in srgb, var(--accent) 22%, var(--bg)); }
+.ed-valpill i { font-style: normal; color: var(--accent); margin-right: .4em; font-size: .85em; }
 .ed-publish-at { position: relative; }
 .ed-publish { position: absolute; left: 1.5ch; top: 50%; transform: translateY(-50%); pointer-events: auto; cursor: pointer; white-space: nowrap;
   font: inherit; line-height: 1.5; color: var(--fg); padding: 0 .8ch; border: 0; border-radius: 999px;

@@ -44,7 +44,7 @@ Optional fields:
 Only one thing goes at the top: if a post has more than one of these, the first in the order `cover`, `model`, `live`,
 `repo` wins. Only an image shows on the post's card on the blog page.
 | `tags` | `[Sailing, Hardware]` | For the filter on the blog page. Not shown on the post itself. |
-| `published` | `false` | When it goes live: `true` (now; the same as leaving it out), `false` (a draft: only in `pnpm dev`), `date` (on the post's `date`), or a day, like `2027-01-05`. A scheduled post goes live with the first build on or after its day; the site rebuilds every morning (09:17 UTC), see [scheduled rebuilds](../site/scheduled-rebuilds.md). The old `draft: true` still works and means `published: false`. |
+| `published` | `false` | When it goes live: `true` (now; the same as leaving it out), `false` (a draft: only in `pnpm dev`), `date` (on the post's `date`), or a day, like `2027-01-05`, or a moment, like `2027-01-05T13:00:00Z` (in UTC; the editor's picker takes your own time zone and converts it). A scheduled post goes live with the first build on or after its day; the site rebuilds every morning (09:17 UTC), see [scheduled rebuilds](../site/scheduled-rebuilds.md). The old `draft: true` still works and means `published: false`. |
 | `updated` | `2026-12-02` | Adds an "Updated" date under the title. |
 
 The `date` decides the order. The newest date is the "latest" post and what `/blog/newest` shows. Post numbers

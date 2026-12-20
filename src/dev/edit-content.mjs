@@ -73,8 +73,8 @@ function publishState(fm) {
   const v = fm.match(/^published:\s*["']?([^"'\s#]+)/m)?.[1];
   if (v === undefined) return { draft: /^draft:\s*true\s*$/m.test(fm) };
   if (v === 'false') return { draft: true };
-  const day = v === 'date' ? fm.match(/^date:\s*["']?([\d-]+)/m)?.[1] : /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : null;
-  return day && day > new Date().toISOString().slice(0, 10) ? { scheduled: day } : {};
+  const when = v === 'date' ? fm.match(/^date:\s*["']?([\dT:Z.+-]+)/m)?.[1] : /^\d{4}-\d\d-\d\d/.test(v) ? v : null;
+  return when && Date.parse(when) > Date.now() ? { scheduled: when.slice(0, 10) } : {};
 }
 
 export function listFiles(lang) {
