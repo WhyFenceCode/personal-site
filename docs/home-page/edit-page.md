@@ -31,10 +31,12 @@ grouped in the sidebar: blog posts (drafts marked), projects, resume entries, pa
 the YAML settings in `src/config`. Site text is `src/i18n/<language>.yaml`: every heading, label and button on the
 site (section titles and their small headings over them, the home page subheading `hero.tagline`, the
 navigation…); it previews the home page. Pick one and it opens
-beside a live preview of its page, which reloads when you save.
+beside a preview of its page. For Markdown files the preview follows what you type before you save (a moment
+after you stop): your text, rendered the way the site renders it, in place of the page's own, with the title too.
+The address over it says **· unsaved** while it shows unsaved text. Saving reloads the real page.
 
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
-- **New:** **+ New** makes a blog post (as a draft, in its own folder so images can sit beside it), a project
+- **New:** **+ New** makes a blog post (in its own folder so images can sit beside it), a project
   or a docs page from a template, and opens it. The slug is filled in from the title.
 - **Images:** **Image…**, drag one onto the editor, or paste one. It's saved next to the file (in the post's
   folder, or an `images/` folder beside a project) and a Markdown image goes on the line after the cursor; write
@@ -44,13 +46,35 @@ beside a live preview of its page, which reloads when you save.
 - **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
   saved (delete the file in your code editor to remove one). A save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
   the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
-- **Publish:** in an open draft post, a **↑ Publish** chip sits just after its `draft: true` line; it takes
+- **Drafts:** new posts and projects start as drafts (`draft: true`): they show under `pnpm dev` but aren't built
+  into the site. Docs pages have no drafts.
+- **Publish:** in an open draft post or project, a **↑ Publish** chip sits just after its `draft: true` line; it takes
   that line out and saves (a post is published unless it says it's a draft). A
   draft's tag in the sidebar is highlighted too and reads **Publish** under the pointer; clicking it opens the
   post and publishes it. Either way it goes live once you commit and push.
-- **Preview** switch: **None** (just the editor), **Beside** (the page next to it) or **Below** (the editor keeps
-  the screen and the page waits under it: scroll down to see it). It remembers your choice. **Open ↗** opens the
-  page in its own tab. Settings files preview the home page.
+- **Preview** switch: **None** (just the editor), **Beside** (the page next to it), **Below** (the editor keeps
+  the screen and the page waits under it: scroll down to see it) or **Write** (below). It remembers your choice.
+  **Open ↗** opens the page in its own tab. Settings files preview the home page.
+- **Write:** type in the page itself and the Markdown is written for you. The page takes the editor's place, its
+  text across the whole width; click in and write. Enter starts a new paragraph. Empty spots (an empty title or
+  summary, the line you're on, a post with no text yet) show a small grey prompt behind a grey block. The cursor
+  is the block from the site's intro, in the accent colour: it moves along as you type, and on an empty spot it
+  sits in colour in front of the prompt until you start writing.
+  - **The toolbar** over the page: what the line you're in is (**Paragraph**, **Heading**, **Subheading**,
+    **Small heading**, **Quote**, **Bulleted list**, **Numbered list**), then bold, italic, strike-through and link.
+    Ctrl/⌘+B, I, K and S work in the page too.
+  - **The title and summary** at the top of a post or project can be typed into as well; they go in the
+    frontmatter.
+  - **What can't be typed into** stays exactly as written in the file: embeds (`::model`, `::site`, `::repo`,
+    images, grids), code, tables and HTML. You can delete them or write around them; to change one, switch to
+    Beside or Below.
+  - **Untouched text keeps its Markdown** word for word. Only the paragraphs, headings and lists you change are
+    written fresh (bold as `**`, italic as `*`, lists with `-`).
+  - **Other frontmatter** (tags, dates, the cover, draft) is filled in from Beside or Below. When the frontmatter
+    has blanks left, a **N fields to fill in** note shows over the page; clicking it switches to Beside.
+  - Pasted text comes in plain, without the styles it had elsewhere. Saving reloads the page and keeps your place
+    in it, but the cursor starts over: click back in to carry on.
+  - Settings, site text and Legal's details have no page to write in, so Write shows the editor there.
 - **Fields to fill in:** in the frontmatter, `«Label»` is a blank, drawn as a highlighted chip with a dashed
   outline. Click it (or put the cursor in it and press Enter) for a picker that fits the field: a date picker
   with **Today**, a month or year, Yes/No, a list of choices, comma-separated tags, a text box. The value goes in

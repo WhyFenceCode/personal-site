@@ -62,6 +62,7 @@ metrics:                 # optional big numbers above the write-up
   - { value: 3, label: "Teams updated automatically" }
 featured: true           # featured first on the home page
 order: 1
+draft: false             # true = only in `pnpm dev`: not built, listed or linked (new ones from the editor start as drafts)
 links:
   - { label: Live site, url: "https://example.com" }
 ---

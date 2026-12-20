@@ -38,6 +38,7 @@ const PROJECTS = [
   { key: 'featured', label: 'Featured', kind: 'bool', hint: 'Featured projects come first on the home page' },
   { key: 'order', label: 'Order', kind: 'number', hint: 'Lower comes first (default 100)' },
   { key: 'preview', label: 'Live preview', kind: 'bool', hint: 'No = never offer the interactive preview' },
+  { key: 'draft', label: 'Draft', kind: 'bool', hint: 'Drafts only show under pnpm dev' },
 ];
 const EXPERIENCE = [
   { key: 'company', label: 'Company', kind: 'text', need: true },
@@ -137,8 +138,8 @@ export function frontmatterFields(ctx) {
   let blanks = [];
   function draw() {
     blanks = ctx.current() ? blanksIn(text.value, fields()) : [];
-    // A draft post: a Publish card just after its draft: true line.
-    const fm = fields() === BLOG ? frontmatter(text.value) : null;
+    // A draft post or project: a Publish card just after its draft: true line.
+    const fm = fields() === BLOG || fields() === PROJECTS ? frontmatter(text.value) : null;
     const draft = fm && /^draft:[ \t]*true[ \t]*$/m.exec(text.value.slice(fm.start, fm.end));
     const draftEnd = draft ? fm.start + draft.index + draft[0].length : -1;
     if (!blanks.length && draftEnd < 0) { inner.replaceChildren(); marks.hidden = true; return; }

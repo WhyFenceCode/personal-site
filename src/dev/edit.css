@@ -242,6 +242,19 @@
 @media (max-width: 640px) { .ed-form { grid-template-columns: minmax(0, 1fr); } }
 .ed-details { max-width: 860px; padding-top: 8px; }
 
+/* ---------- Content: the live preview's "unsaved" mark on the address (edit-content.js) ---------- */
+#preview-url.live::after { content: " · unsaved"; color: var(--accent); }
+/* Write: the page takes the whole width and is typed into (edit-write.js); its tools take the address's place. */
+.ed-split.write:not(.cant-write) { grid-template-columns: minmax(0, 1fr); }
+.ed-split.write:not(.cant-write) #editor-pane { display: none; }
+.ed-split.write:not(.cant-write) #preview-url { flex: 0 1 auto; max-width: 28ch; }
+.ed-split:not(.write) #write-tools, .ed-split.cant-write #write-tools, .ed-split.cant-write #write-missing { display: none; }
+#write-tools { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
+@media (max-width: 1000px) { .ed-split.write #preview-url { display: none; } }
+.ed-blocktype { width: auto; min-width: 150px; padding: 4px 8px; font-size: 13px; }
+.ed-missing { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
+#preview-url.err::after { content: " · can't show unsaved"; color: #B3261E; }
+
 /* ---------- Theme page: profiles and dates (edit-theme.js) ---------- */
 .ed-swatch.small { width: 34px; height: 34px; background: var(--sw, transparent); }
 .ed-swatch.small::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-linear-gradient(45deg, transparent 0 4px, color-mix(in srgb, var(--fg) 12%, transparent) 4px 5px); opacity: var(--empty, 0); }

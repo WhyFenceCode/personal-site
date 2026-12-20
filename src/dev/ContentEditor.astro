@@ -29,6 +29,7 @@ const { lang, scope } = Astro.props;
         <button type="button" role="radio" data-mode="none" title="Just the editor">None</button>
         <button type="button" role="radio" data-mode="beside" title="The page beside the editor">Beside</button>
         <button type="button" role="radio" data-mode="below" title="The page under the editor, below the fold: scroll down to it">Below</button>
+        <button type="button" role="radio" data-mode="write" title="Type in the page itself; the Markdown is written for you">Write</button>
       </div>
       <button type="button" class="btn ed-btn" id="save" disabled title="Ctrl/⌘+S">Save</button>
     </div>
@@ -80,6 +81,22 @@ const { lang, scope } = Astro.props;
       <div class="ed-pane ed-preview">
         <div class="ed-pane-bar">
           <span class="mono muted" id="preview-url"></span>
+          <span class="ed-chips" id="write-tools" hidden>
+            <select class="ed-in ed-blocktype" id="block-type" aria-label="Text type" title="What the line the cursor is in is">
+              <option value="p">Paragraph</option>
+              <option value="h2">Heading</option>
+              <option value="h3">Subheading</option>
+              <option value="h4">Small heading</option>
+              <option value="blockquote">Quote</option>
+              <option value="ul">Bulleted list</option>
+              <option value="ol">Numbered list</option>
+            </select>
+            <button type="button" class="ed-icon" data-write="bold" title="Bold (Ctrl/⌘+B)" aria-label="Bold"><b>B</b></button>
+            <button type="button" class="ed-icon" data-write="italic" title="Italic (Ctrl/⌘+I)" aria-label="Italic"><i>I</i></button>
+            <button type="button" class="ed-icon" data-write="strikeThrough" title="Strike through" aria-label="Strike through"><s>S</s></button>
+            <button type="button" class="ed-icon" data-write="link" title="Link (Ctrl/⌘+K)" aria-label="Link">↗</button>
+          </span>
+          <button type="button" class="ed-chip ed-missing" id="write-missing" hidden></button>
           <button type="button" class="ed-icon" id="reload" title="Reload the preview" aria-label="Reload the preview">↻</button>
           <a class="ed-chip" id="open" target="_blank" rel="noopener">Open ↗</a>
         </div>

@@ -4,6 +4,7 @@
 import { el, api, post, lang, register, markSaved, setStatus } from './edit-common.js';
 import { legalForm } from './edit-site.js';
 import { frontmatterFields } from './edit-fields.js';
+import { writeMode } from './edit-write.js';
 
 export async function initContent(root) {
   const $ = (s) => document.querySelector(s);
@@ -23,6 +24,7 @@ export async function initContent(root) {
     $('#save').disabled = !dirty();
     if (current || details) status(dirty() ? 'Unsaved' : 'Saved', dirty() ? '' : 'ok');
     words();
+    live();
   };
   register({ dirty, save });
   // Blanks in the frontmatter («Date») drawn as chips that open a picker, and "+ Field" (edit-fields.js).
@@ -76,6 +78,7 @@ export async function initContent(root) {
     text.spellcheck = md;
     history.replaceState(history.state, '', `#${out.path}`);
     setPreview(out.url);
+    canWrite();
     fields.opened();
     renderList(); sync();
     text.focus({ preventScroll: true }); text.setSelectionRange(0, 0); text.scrollTop = 0;
@@ -96,9 +99,11 @@ export async function initContent(root) {
     $('#path').textContent = 'src/config/site.yaml · legal'; $('#path').title = '';
     $('#image-btn').hidden = $('#preview-mode').hidden = $('#fields-btn').hidden = true; // nothing to add an image to or preview
     history.replaceState(history.state, '', '#details');
+    canWrite();
     renderList(); sync();
   }
   async function save() {
+    write.flush(); // the last keystrokes typed in the page
     if (!dirty()) return;
     $('#save').disabled = true; status('Saving…');
     if (details?.dirty()) {
@@ -112,6 +117,7 @@ export async function initContent(root) {
       $('#save').disabled = false; return;
     }
     const value = text.value;
+    if (write.on) { try { keepScroll = { y: $('#preview').contentWindow.scrollY, until: Date.now() + 6000 }; } catch {} }
     markSaved();
     // The dev server reloads the preview by itself after a change; nudge it only if that hasn't happened.
     const frame = $('#preview');
@@ -119,7 +125,7 @@ export async function initContent(root) {
     frame.addEventListener('load', () => { reloaded = true; }, { once: true });
     const r = await post('file', { path: current.path, text: value });
     if (!r.ok) { status(r.error, 'err'); $('#save').disabled = false; return; }
-    saved = value; sync();
+    saved = value; shown = null; sync(); // (the page reloads from the saved file just below)
     setTimeout(() => { if (!reloaded) reloadPreview(); }, 1500);
     loadList(); // the title or draft flag may have changed
   }
@@ -192,9 +198,79 @@ export async function initContent(root) {
     if (!previewUrl) return;
     try { $('#preview').contentWindow.location.reload(); } catch { $('#preview').src = previewUrl; }
   }
-  $('#reload').onclick = reloadPreview;
+  $('#reload').onclick = () => { shown = null; reloadPreview(); };
+
+  /* ---------- Write: type in the page itself (edit-write.js) ---------- */
+  const write = writeMode({
+    frame: $('#preview'), text, current: () => current, changed: () => sync(), save: () => save(),
+    status: (t, k) => status(t, k), left: () => fields.left(),
+    tools: $('#write-tools'), missing: $('#write-missing'), blockType: $('#block-type'),
+  });
+  $('#write-missing').onclick = () => previewMode('beside');
+  /** Write needs a Markdown file with a page; anything else shows the editor as Beside would. */
+  function canWrite() {
+    const ok = !!current?.path.endsWith('.md') && !!previewUrl;
+    $('#split').classList.toggle('cant-write', !ok);
+    write.set(ok && $('#split').classList.contains('write'));
+  }
+  // Saving reloads the page; keep your place in it.
+  let keepScroll = null;
+
+  /* ---------- Live preview: unsaved Markdown, swapped into the page as you type ---------- */
+  // The preview is the real page, built from the saved file. While a Markdown file has unsaved changes, its text is
+  // rendered by the dev server (with the site's Markdown settings) after a pause in typing, and put in place of the
+  // page's text, along with the title. Saving reloads the real page.
+  let liveTimer = 0, liveSeq = 0, shown = null;
+  const previewOn = () => !!previewUrl && !$('#split').classList.contains('none');
+  function live() {
+    clearTimeout(liveTimer);
+    if (!current?.path.endsWith('.md') || !previewOn() || write.on) return;
+    if (!fileDirty()) { if (shown !== null) { shown = null; reloadPreview(); } liveBadge(false); return; }
+    liveTimer = setTimeout(renderLive, 350);
+  }
+  async function renderLive() {
+    const value = text.value, seq = ++liveSeq, path = current?.path;
+    if (!path || value === shown) return;
+    const r = await post('render', { path, text: value });
+    if (seq !== liveSeq || path !== current?.path) return; // typed again, or opened another file, meanwhile
+    if (!r.ok) { liveBadge(false, r.error); return; }
+    if (swapIn(r)) { shown = value; liveBadge(true); }
+  }
+  /** Puts rendered text in the preview page in place of its own; false if the page isn't ready or has no text area. */
+  function swapIn({ html, title }) {
+    let doc;
+    try { doc = $('#preview').contentDocument; } catch { return false; }
+    const box = doc?.querySelector('.post-prose, .case-prose, .docs-prose, main .prose-site');
+    if (!box) return false;
+    // What the page puts around the Markdown stays: the docs' source line, title and contents, legal's title and address.
+    const legal = current.path.startsWith('src/content/legal/');
+    const keep = (n, i) => n.matches?.('.docs-src, .docs-title, .docs-toc, address') || (legal && i === 0 && n.tagName === 'H2');
+    const kids = [...box.children];
+    const after = kids.find((n) => n.tagName === 'ADDRESS') ?? null;
+    kids.forEach((n, i) => { if (!keep(n, i)) n.remove(); });
+    for (const t of [...box.childNodes]) if (t.nodeType === 3 && t.textContent.trim()) t.remove();
+    const tpl = doc.createElement('template');
+    tpl.innerHTML = html;
+    box.insertBefore(tpl.content, after);
+    const heading = doc.querySelector('#page-title, .docs-title') ?? (legal ? box.querySelector(':scope > h2') : null);
+    if (title && heading) heading.textContent = title;
+    return true;
+  }
+  function liveBadge(on, error) {
+    const u = $('#preview-url');
+    u.classList.toggle('live', on);
+    u.classList.toggle('err', !!error);
+    u.title = error ? `The preview couldn't show your changes: ${error}` : on ? 'Showing your unsaved changes' : '';
+  }
+  // A page that loads (a save, the dev server reloading, ↻) starts from the saved file; put unsaved text back on it.
+  $('#preview').addEventListener('load', () => {
+    shown = null; liveBadge(false);
+    // (The dev server may reload it more than once after a save, so the place is kept for a few seconds.)
+    if (keepScroll && Date.now() < keepScroll.until) { const { y } = keepScroll; setTimeout(() => { try { $('#preview').contentWindow.scrollTo(0, y); } catch {} }, 80); }
+    if (write.on) write.loaded(); else if (current && fileDirty()) live();
+  });
   // None, beside the editor, or below it (under the fold: the editor keeps the screen, scroll down to the page).
-  const MODES = ['none', 'beside', 'below'];
+  const MODES = ['none', 'beside', 'below', 'write'];
   function previewMode(mode) {
     const split = $('#split');
     for (const m of MODES) split.classList.toggle(m, m === mode);
@@ -203,6 +279,8 @@ export async function initContent(root) {
       b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1;
     }
     localStorage.setItem('edit.preview', mode);
+    canWrite();
+    live(); // a preview that comes back on catches up with unsaved text
   }
   for (const b of document.querySelectorAll('#preview-mode [data-mode]')) b.onclick = () => previewMode(b.dataset.mode);
   // Arrow keys move along the switch, as in any radio group.
@@ -266,7 +344,7 @@ export async function initContent(root) {
   const slugify = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
   const KINDS = {
     blog: { title: 'New post', hint: '→ /blog/<slug>/ · starts as a draft' },
-    project: { title: 'New project', hint: '→ /projects/<slug>/' },
+    project: { title: 'New project', hint: '→ /projects/<slug>/ · starts as a draft' },
     doc: { title: 'New doc', hint: '→ /docs/<folder>/<slug>/' },
   };
   function setKind(k) {

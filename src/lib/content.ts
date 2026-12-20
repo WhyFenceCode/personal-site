@@ -53,8 +53,9 @@ export function credentialUrl(u?: string): string | undefined {
 }
 export const yearLabel = (v?: string, now = 'Now') => (v ? v.split('-')[0] : now);
 
+/** Projects, featured and ordered first. Drafts only in dev. */
 export async function projectsFor(lang: Lang) {
-  return (await localized('projects', lang)).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order || b.data.year - a.data.year);
+  return (await localized('projects', lang)).filter((p) => import.meta.env.DEV || !p.data.draft).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order || b.data.year - a.data.year);
 }
 /** Blog posts, newest first. Drafts only in dev. Each gets its issue number (1 = the first post ever). */
 export async function postsFor(lang: Lang) {

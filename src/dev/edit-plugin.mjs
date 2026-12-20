@@ -18,7 +18,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseDocument, parse, Document } from 'yaml';
-import { listFiles, readFile, saveFile, newFile, uploadImage, listModels, uploadModel } from './edit-content.mjs';
+import { listFiles, readFile, saveFile, newFile, uploadImage, listModels, uploadModel, renderPreview } from './edit-content.mjs';
 
 const file = (p) => new URL(`../${p}`, import.meta.url);
 const READING = file('data/reading.txt');
@@ -382,20 +382,23 @@ export function devEditor() {
   return {
     name: 'dev-editor',
     hooks: {
-      'astro:config:setup': ({ command, injectRoute, updateConfig }) => {
+      'astro:config:setup': ({ command, config, injectRoute, updateConfig }) => {
         if (command !== 'dev') return;
         injectRoute({ pattern: '/[lang]/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/legal', entrypoint: new URL('./pages/legal.astro', import.meta.url) });
         injectRoute({ pattern: '/[lang]/edit/theme', entrypoint: new URL('./pages/theme.astro', import.meta.url) });
-        updateConfig({ vite: { plugins: [devEdit()] } });
+        updateConfig({ vite: { plugins: [devEdit(config.markdown)] } });
       },
     },
   };
 }
 
-/** @returns {import('vite').Plugin} */
-function devEdit() {
+/**
+ * @param {import('astro').AstroConfig['markdown']} markdown the site's Markdown settings, for the live preview
+ * @returns {import('vite').Plugin}
+ */
+function devEdit(markdown) {
   return {
     name: 'dev-edit',
     apply: 'serve',
@@ -447,6 +450,17 @@ function devEdit() {
           const ext = url.searchParams.get('type') === 'csv' ? 'csv' : 'zip';
           if (!sameOrigin || req.headers['content-type'] !== 'application/octet-stream') return send(403, { error: 'forbidden' });
           return importStrava(req, ext, url.searchParams.has('miles')).then((r) => send(r.ok ? 200 : 400, { ...r, training: getTraining() }));
+        }
+        // The content editor's live preview: unsaved Markdown, rendered (nothing is written).
+        if (req.method === 'POST' && kind === 'render') {
+          if (!sameOrigin || !String(req.headers['content-type']).startsWith('application/json')) return send(403, { error: 'forbidden' });
+          let body = '';
+          req.on('data', (c) => { body += c; if (body.length > 2e6) req.destroy(); });
+          req.on('end', () => {
+            Promise.resolve().then(() => renderPreview(JSON.parse(body), markdown))
+              .then((r) => send(200, r), (e) => send(400, { error: e instanceof Error ? e.message : String(e) }));
+          });
+          return;
         }
         if (req.method !== 'POST' || !handlers[kind]) return send(404, { error: 'not found' });
         if (!sameOrigin || !String(req.headers['content-type']).startsWith('application/json')) return send(403, { error: 'forbidden' });

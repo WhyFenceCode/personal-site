@@ -37,6 +37,7 @@ const projects = defineCollection({
     // What fills the wide window at the top of the project page: site = the browser frame (live site, screenshot or
     // art), repo = the GitHub repo viewer (needs repo:), none = nothing. Anything else goes in the Markdown: ::site, ::repo.
     showcase: z.enum(['site', 'repo', 'none']).default('site'),
+    draft: z.boolean().default(false),      // drafts show in `pnpm dev` only (new projects from the editor start as one)
   }),
 });
 

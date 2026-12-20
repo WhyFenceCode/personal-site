@@ -10,7 +10,7 @@
  */
 import { readFileSync, writeFileSync, existsSync, readdirSync, mkdirSync, statSync, createWriteStream, rmSync } from 'node:fs';
 import { dirname, join, posix } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parse } from 'yaml';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -134,7 +134,7 @@ export function newFile({ kind, title, slug, lang, folder }) {
     if (existsSync(abs(`src/content/blog/${lang}/${slug}.md`))) throw new Error(`There's already a post called "${slug}".`);
   } else if (kind === 'project') {
     p = `src/content/projects/${lang}/${slug}.md`;
-    text = `---\ntitle: ${q(title)}\nyear: ${new Date().getFullYear()}\nkind: ""\ncategory: ""\nrole: ""\nsummary: ""\nstack: []\n---\n\n## The project\n`;
+    text = `---\ntitle: ${q(title)}\nyear: ${new Date().getFullYear()}\nkind: ""\ncategory: ""\nrole: ""\nsummary: ""\nstack: []\ndraft: true\n---\n\n## The project\n`;
   } else if (kind === 'doc') {
     const f = String(folder ?? '').replace(/^\/+|\/+$/g, '');
     if (f && !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(f)) throw new Error('The docs folder can only have lowercase letters, numbers and dashes.');
@@ -196,4 +196,93 @@ export function uploadModel(req, name) {
     stream.on('finish', () => resolve({ path: `/models/${out}` }));
     stream.on('error', reject);
   });
+}
+
+/* ---------- Live preview: unsaved Markdown, rendered as the site would ---------- */
+let processor = null;
+/**
+ * Renders a Markdown file's text (not yet saved) with the site's own Markdown settings, for the editor's preview to
+ * show as you type. Images next to the file are served from disk by the dev server (/@fs/…), at full size.
+ * @param {{ path: string, text: string }} body
+ * @param {import('astro').AstroConfig['markdown']} markdown the site's Markdown settings (astro.config.mjs)
+ */
+export async function renderPreview(body, markdown) {
+  const p = editable(body?.path);
+  if (!p.endsWith('.md')) throw new Error('Only Markdown files have a live preview');
+  const { createMarkdownProcessor, parseFrontmatter } = await import('@astrojs/markdown-remark');
+  processor ??= createMarkdownProcessor(markdown);
+  const { content, frontmatter } = parseFrontmatter(String(body.text ?? ''), { frontmatter: 'empty-with-spaces' });
+  const file = abs(p);
+  const fm = { title: typeof frontmatter.title === 'string' ? frontmatter.title : null, summary: typeof frontmatter.summary === 'string' ? frontmatter.summary : null };
+  if (body.blocks) return { ...fm, ...(await renderBlocks(content, file, frontmatter)) };
+  return { html: await renderHtml(content, file, frontmatter), ...fm };
+}
+
+/** Markdown → the page's HTML, with images pointed at the files themselves. */
+async function renderHtml(content, file, frontmatter) {
+  const out = await (await processor).render(content, { fileURL: pathToFileURL(file), frontmatter });
+  const dir = dirname(file);
+  const fsUrl = (src) => (/^(\w+:|\/)/.test(src) ? src : `/@fs/${join(dir, src).replace(/\\/g, '/').replace(/^\/+/, '')}`);
+  const unescape = (v) => v.replace(/&quot;/g, '"').replace(/&#x22;/g, '"').replace(/&#x26;/g, '&').replace(/&amp;/g, '&').replace(/&#x27;/g, "'").replace(/&#39;/g, "'");
+  const attr = (v) => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+  // Images Astro would optimise come back as placeholders; point them at the files themselves.
+  const html = out.code.replace(/<img([^>]*?)__ASTRO_IMAGE_="([^"]*)"([^>]*)>/g, (_, a, json, b) => {
+    let img = {};
+    try { img = JSON.parse(unescape(json)); } catch {}
+    const extra = Object.entries(img).filter(([k]) => ['alt', 'title', 'width', 'height'].includes(k)).map(([k, v]) => ` ${k}="${attr(v)}"`).join('');
+    return `<img${a}src="${attr(fsUrl(img.src ?? ''))}"${extra} loading="lazy" decoding="async"${b}>`;
+  }).replace(/(<img[^>]*?\ssrc=")(\.{1,2}\/[^"]+)"/g, (_, a, src) => `${a}${fsUrl(src)}"`);
+  return html;
+}
+
+/* ---------- Write mode: the text in blocks, so the page can be typed into and turned back into Markdown ---------- */
+// Blocks that are plain writing (paragraphs, headings, lists, quotes, rules) can be typed into; the rest (embeds,
+// images, code, tables, raw HTML) are kept as their Markdown, word for word, and can only be moved or deleted.
+const WRITABLE = new Set(['paragraph', 'heading', 'list', 'blockquote', 'thematicBreak']);
+let parser = null;
+async function mdParser() {
+  if (parser) return parser;
+  // remark-parse and remark-gfm come with Astro's Markdown package (pnpm doesn't put them at the top of node_modules).
+  const { createRequire } = await import('node:module');
+  const req = createRequire(createRequire(import.meta.url).resolve('@astrojs/markdown-remark'));
+  const load = async (n) => (await import(pathToFileURL(req.resolve(n)).href)).default;
+  const [{ unified }, remarkParse, remarkGfm, remarkDirective] = await Promise.all([
+    import(pathToFileURL(req.resolve('unified')).href), load('remark-parse'), load('remark-gfm'), import('remark-directive').then((m) => m.default),
+  ]);
+  return (parser = unified().use(remarkParse).use(remarkGfm).use(remarkDirective));
+}
+/** Whether a block has anything in it that writing can't round-trip: an image, a directive, raw HTML, a footnote. */
+function plain(node) {
+  if (!WRITABLE.has(node.type)) return false;
+  let ok = true;
+  const walk = (n) => {
+    if (['image', 'imageReference', 'linkReference', 'html', 'textDirective', 'leafDirective', 'containerDirective', 'footnoteReference', 'code', 'table', 'definition'].includes(n.type)) ok = false;
+    if (n.type === 'listItem' && typeof n.checked === 'boolean') ok = false;
+    n.children?.forEach(walk);
+  };
+  walk(node);
+  return ok;
+}
+/**
+ * Each top-level block rendered on its own: [{ md, html, plain }]. A blog post that uses `#` has every heading shown
+ * a level down (rehypeBlogDemote looks at the whole post), so `shift` says by how much, for writing them back.
+ */
+async function renderBlocks(content, file, frontmatter) {
+  const tree = (await mdParser()).parse(content);
+  const blog = /[\\/]src[\\/]content[\\/]blog[\\/]/.test(file);
+  let hasH1 = false;
+  const find = (n) => { if (n.type === 'heading' && n.depth === 1) hasH1 = true; n.children?.forEach(find); };
+  find(tree);
+  const shift = blog && hasH1 ? 1 : 0;
+  const blocks = [];
+  for (const node of tree.children) {
+    const md = content.slice(node.position.start.offset, node.position.end.offset);
+    let html = await renderHtml(md, file, frontmatter);
+    // On its own, a block without a `#` heading isn't shifted; shift it as the whole post would be.
+    if (shift && !(node.type === 'heading' && node.depth === 1) && !/<h1[\s>]/.test(html)) {
+      html = html.replace(/<(\/?)h([1-5])(?=[\s>])/g, (_, c, n) => `<${c}h${+n + 1}`);
+    }
+    blocks.push({ md, html, plain: plain(node) });
+  }
+  return { blocks, shift };
 }
