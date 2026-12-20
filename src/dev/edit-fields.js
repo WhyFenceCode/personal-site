@@ -164,8 +164,12 @@ export function frontmatterFields(ctx) {
     inner.innerHTML = html + esc(text.value.slice(at)) + '\n';
     place();
   }
-  // Same box as the textarea's text: its width without the scrollbar, scrolled along with it.
+  // Same box as the textarea's text: its width without the scrollbar, its padding and type (copied, so the two
+  // always wrap lines at the same places), scrolled along with it.
+  const COPY = ['paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'wordSpacing', 'tabSize', 'textIndent'];
   function place() {
+    const cs = getComputedStyle(text);
+    for (const k of COPY) inner.style[k] = cs[k];
     inner.style.width = `${text.clientWidth}px`;
     inner.style.transform = `translate(${-text.scrollLeft}px, ${-text.scrollTop}px)`;
   }
