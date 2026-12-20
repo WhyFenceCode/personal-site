@@ -1,8 +1,8 @@
 # Docs
 
 How this site is put together and how to change it. Everything is edited in YAML and Markdown files in the
-repository; push to `main` and the site rebuilds. The same pages are on the site at `/en/docs/`, with the
-[brand kit](/en/docs/brand/) for how things should look. Both hang off the [backend](/en/backend/) page, which
+repository; push to `main` and the site rebuilds. The same pages are on the site at `/en/backend/docs/`, with the
+[brand kit](/en/backend/brandkit/) for how things should look. Both hang off the [backend](/en/backend/) page, which
 switches between the docs, the brand kit and (under `pnpm dev` only) the [editor](home-page/edit-page.md).
 
 ## Writing

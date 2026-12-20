@@ -101,7 +101,7 @@ const blog = defineCollection({
   }),
 });
 
-// The site's own documentation, shown at /<lang>/docs/ (with the brand kit at /<lang>/docs/brand/):
+// The site's own documentation, shown at /<lang>/backend/docs/ (with the brand kit at /<lang>/backend/brandkit/):
 //   docs/README.md → the docs home · docs/<folder>/<name>.md → /docs/<folder>/<name>/ · README.md → /docs/overview/
 // No frontmatter needed: the title is the file's first `# Heading`.
 const docs = defineCollection({

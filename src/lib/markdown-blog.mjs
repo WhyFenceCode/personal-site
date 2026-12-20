@@ -1,6 +1,6 @@
 /**
  * Markdown tweaks for blog posts (src/content/blog/) and the documentation pages (README.md and docs/,
- * shown at /<lang>/docs/). Other Markdown (projects, legal…) is left alone.
+ * shown at /<lang>/backend/docs/). Other Markdown (projects, legal…) is left alone.
  *
  * remarkSiteLinks
  *   Blog: a link to another post's Markdown file works like it does on GitHub:
@@ -64,7 +64,7 @@ export function remarkSiteLinks({ lang = 'en', repo = '' } = {}) {
       const target = posix.normalize(posix.join(posix.dirname(doc), path)).replace(/\/$/, '');
       if (target.startsWith('..')) return;
       const slug = docsSlug(target);
-      if (slug !== null) node.url = `/${lang}/docs/${slug ? `${slug}/` : ''}${hash}`;
+      if (slug !== null) node.url = `/${lang}/backend/docs/${slug ? `${slug}/` : ''}${hash}`;
       else if (repo) node.url = `${repo}/blob/main/${target}${hash}`;
     });
   };

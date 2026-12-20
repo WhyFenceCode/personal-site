@@ -1,4 +1,4 @@
-// /<lang>/edit/content and /<lang>/edit/legal: the Markdown and settings editor (see ContentEditor.astro). On Legal
+// /<lang>/backend/edit/content and /<lang>/backend/edit/legal: the Markdown and settings editor (see ContentEditor.astro). On Legal
 // it lists only the legal pages, and "Details" (the legal block of site.yaml, edit-site.js's legalForm). Reads and writes through /edit/api (edit-plugin.mjs,
 // edit-content.mjs). The file list lives in the sidebar, outside the page's own root, so both are looked up.
 import { el, api, post, lang, register, markSaved, setStatus } from './edit-common.js';
@@ -359,7 +359,7 @@ export async function initContent(root) {
   const KINDS = {
     blog: { title: 'New post', hint: '→ /blog/<slug>/ · starts as a draft' },
     project: { title: 'New project', hint: '→ /projects/<slug>/ · starts as a draft' },
-    doc: { title: 'New doc', hint: '→ /docs/<folder>/<slug>/' },
+    doc: { title: 'New doc', hint: '→ /backend/docs/<folder>/<slug>/' },
   };
   function setKind(k) {
     kind = k;

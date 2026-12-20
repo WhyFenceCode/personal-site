@@ -1,6 +1,6 @@
 ---
-import DocsPage from '../../../components/DocsPage.astro';
-import { langStaticPaths } from '../../../lib/i18n';
+import DocsPage from '../../../../components/DocsPage.astro';
+import { langStaticPaths } from '../../../../lib/i18n';
 
 export const getStaticPaths = langStaticPaths;
 const { lang } = Astro.params as { lang: string };

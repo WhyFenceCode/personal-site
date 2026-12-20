@@ -1,7 +1,7 @@
 ---
 /* The Markdown editor with the real page beside it, shared by two editor pages:
-     scope "content"  /<lang>/edit/content  posts, projects, resume, pages, docs, settings (everything but legal)
-     scope "legal"    /<lang>/edit/legal    the legal pages, plus "Details": the legal block of site.yaml
+     scope "content"  /<lang>/backend/edit/content  posts, projects, resume, pages, docs, settings (everything but legal)
+     scope "legal"    /<lang>/backend/edit/legal    the legal pages, plus "Details": the legal block of site.yaml
    The files it may touch are listed in src/dev/edit-content.mjs; the script is src/dev/edit-content.js. */
 import EditShell from './EditShell.astro';
 import type { Lang } from '../lib/i18n';

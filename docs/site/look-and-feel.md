@@ -1,7 +1,7 @@
 # Look and feel
 
 The switches for how the site looks and moves, all in `src/config/site.yaml`. The rules behind the design (type,
-colour, spacing, motion) are in the [brand kit](/en/docs/brand/).
+colour, spacing, motion) are in the [brand kit](/en/backend/brandkit/).
 
 ## Colour and type
 

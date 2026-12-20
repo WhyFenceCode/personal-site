@@ -1,6 +1,6 @@
 /**
  * The GitHub profile README (github.com/<username>/<username>), built from site.yaml → github, so the README and its
- * preview on the site (/<lang>/docs/github-preview/) can never drift apart. Its images come from the site:
+ * preview on the site (/<lang>/backend/docs/github-preview/) can never drift apart. Its images come from the site:
  * /github-banner-*.svg and /github/*.svg (pages/github/).
  *
  *   readmeHtml({ src: 'assets/' })               the README itself, served at /github/README.md: images switch

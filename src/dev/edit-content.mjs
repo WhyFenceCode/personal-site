@@ -41,9 +41,9 @@ function urlOf(p, lang) {
   if ((m = p.match(/^src\/content\/(experience|education)\/([a-z]{2})\//))) return `/${m[2]}/resume/`;
   if ((m = p.match(/^src\/content\/legal\/([a-z]{2})\/(.+)\.md$/))) return `/${m[1]}/legal/${m[2]}/`;
   if ((m = p.match(/^src\/content\/pages\/([a-z]{2})\/(.+)\.md$/))) return `/${m[1]}/${m[2]}/`;
-  if (p === 'README.md') return `/${lang}/docs/overview/`;
-  if (p === 'docs/README.md') return `/${lang}/docs/`;
-  if ((m = p.match(/^docs\/(.+)\.md$/))) return `/${lang}/docs/${m[1].toLowerCase()}/`;
+  if (p === 'README.md') return `/${lang}/backend/docs/overview/`;
+  if (p === 'docs/README.md') return `/${lang}/backend/docs/`;
+  if ((m = p.match(/^docs\/(.+)\.md$/))) return `/${lang}/backend/docs/${m[1].toLowerCase()}/`;
   if (p === 'src/config/resume.yaml') return `/${lang}/resume/`;
   if ((m = p.match(/^src\/i18n\/([a-z]{2})\.yaml$/))) return `/${m[1]}/`;
   if (p.startsWith('src/config/')) return `/${lang}/`;

@@ -120,7 +120,7 @@ export const ogPath = (pathname) => `/og/${pathname.replace(/^\/|\/$/g, '').repl
 
 /* ---------- After the build: one card per page ---------- */
 // What the small label at the top right says, from the first part of the path after the language.
-const SECTIONS = { blog: 'Blog', projects: 'Projects', resume: 'Resume', about: 'About', docs: 'Docs', legal: 'Legal', build: 'Build' };
+const SECTIONS = { blog: 'Blog', projects: 'Projects', resume: 'Resume', about: 'About', docs: 'Docs', backend: 'Backend', legal: 'Legal', build: 'Build' };
 const htmlFiles = (dir) => readdirSync(dir).flatMap((f) => {
   const p = join(dir, f);
   return statSync(p).isDirectory() ? htmlFiles(p) : f.endsWith('.html') ? [p] : [];

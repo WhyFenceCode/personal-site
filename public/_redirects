@@ -3,45 +3,45 @@
 /sitemap-index.xml  /sitemap.xml  301
 /sitemap-0.xml      /sitemap.xml  301
 
-# Short addresses for the brand kit (now part of the docs, at /<lang>/docs/brand/), with and without the language.
+# Short addresses for the brand kit (part of the backend, at /<lang>/backend/brandkit/), with and without the language.
 # Temporary (302), so they can change later without browsers remembering them. The old /<lang>/brand/ moved for good (end of file).
-/brand                     /en/docs/brand/ 302
-/brand-kit                 /en/docs/brand/ 302
-/brandkit                  /en/docs/brand/ 302
-/branding                  /en/docs/brand/ 302
-/brand-identity            /en/docs/brand/ 302
-/brandidentity             /en/docs/brand/ 302
-/brand-guidelines          /en/docs/brand/ 302
-/brandguidelines           /en/docs/brand/ 302
-/brand-guide               /en/docs/brand/ 302
-/brandguide                /en/docs/brand/ 302
-/brand-assets              /en/docs/brand/ 302
-/brandassets               /en/docs/brand/ 302
-/style-guide               /en/docs/brand/ 302
-/styleguide                /en/docs/brand/ 302
-/design-system             /en/docs/brand/ 302
-/designsystem              /en/docs/brand/ 302
-/identity                  /en/docs/brand/ 302
-/logo                      /en/docs/brand/ 302
-/logos                     /en/docs/brand/ 302
-/:lang/brand-kit           /:lang/docs/brand/ 302
-/:lang/brandkit            /:lang/docs/brand/ 302
-/:lang/branding            /:lang/docs/brand/ 302
-/:lang/brand-identity      /:lang/docs/brand/ 302
-/:lang/brandidentity       /:lang/docs/brand/ 302
-/:lang/brand-guidelines    /:lang/docs/brand/ 302
-/:lang/brandguidelines     /:lang/docs/brand/ 302
-/:lang/brand-guide         /:lang/docs/brand/ 302
-/:lang/brandguide          /:lang/docs/brand/ 302
-/:lang/brand-assets        /:lang/docs/brand/ 302
-/:lang/brandassets         /:lang/docs/brand/ 302
-/:lang/style-guide         /:lang/docs/brand/ 302
-/:lang/styleguide          /:lang/docs/brand/ 302
-/:lang/design-system       /:lang/docs/brand/ 302
-/:lang/designsystem        /:lang/docs/brand/ 302
-/:lang/identity            /:lang/docs/brand/ 302
-/:lang/logo                /:lang/docs/brand/ 302
-/:lang/logos               /:lang/docs/brand/ 302
+/brand                     /en/backend/brandkit/ 302
+/brand-kit                 /en/backend/brandkit/ 302
+/brandkit                  /en/backend/brandkit/ 302
+/branding                  /en/backend/brandkit/ 302
+/brand-identity            /en/backend/brandkit/ 302
+/brandidentity             /en/backend/brandkit/ 302
+/brand-guidelines          /en/backend/brandkit/ 302
+/brandguidelines           /en/backend/brandkit/ 302
+/brand-guide               /en/backend/brandkit/ 302
+/brandguide                /en/backend/brandkit/ 302
+/brand-assets              /en/backend/brandkit/ 302
+/brandassets               /en/backend/brandkit/ 302
+/style-guide               /en/backend/brandkit/ 302
+/styleguide                /en/backend/brandkit/ 302
+/design-system             /en/backend/brandkit/ 302
+/designsystem              /en/backend/brandkit/ 302
+/identity                  /en/backend/brandkit/ 302
+/logo                      /en/backend/brandkit/ 302
+/logos                     /en/backend/brandkit/ 302
+/:lang/brand-kit           /:lang/backend/brandkit/ 302
+/:lang/brandkit            /:lang/backend/brandkit/ 302
+/:lang/branding            /:lang/backend/brandkit/ 302
+/:lang/brand-identity      /:lang/backend/brandkit/ 302
+/:lang/brandidentity       /:lang/backend/brandkit/ 302
+/:lang/brand-guidelines    /:lang/backend/brandkit/ 302
+/:lang/brandguidelines     /:lang/backend/brandkit/ 302
+/:lang/brand-guide         /:lang/backend/brandkit/ 302
+/:lang/brandguide          /:lang/backend/brandkit/ 302
+/:lang/brand-assets        /:lang/backend/brandkit/ 302
+/:lang/brandassets         /:lang/backend/brandkit/ 302
+/:lang/style-guide         /:lang/backend/brandkit/ 302
+/:lang/styleguide          /:lang/backend/brandkit/ 302
+/:lang/design-system       /:lang/backend/brandkit/ 302
+/:lang/designsystem        /:lang/backend/brandkit/ 302
+/:lang/identity            /:lang/backend/brandkit/ 302
+/:lang/logo                /:lang/backend/brandkit/ 302
+/:lang/logos               /:lang/backend/brandkit/ 302
 
 # The work section is now called projects. Old links keep working (permanent, 301).
 /work                      /en/projects/          301
@@ -60,16 +60,28 @@
 /blog/newest               /en/blog/newest/       302
 /blog/*                    /en/blog/:splat        302
 
-# The site's documentation, next to the brand kit, and the GitHub profile preview in it.
-/github-preview            /en/docs/github-preview/ 302
-/github                    /en/docs/github-preview/ 302
-/docs                      /en/docs/              302
-/docs/*                    /en/docs/:splat        302
-/documentation             /en/docs/              302
-/guides                    /en/docs/guides/       302
-/:lang/documentation       /:lang/docs/           302
-/:lang/guides              /:lang/docs/guides/    302
+# The site's documentation, under the backend. Permanent (301), and meant to stay: typing /docs (or /en/docs/…)
+# always lands in the docs. /docs/brand was the brand kit's address, so it goes to the brand kit; that rule comes first.
+/github-preview            /en/backend/docs/github-preview/ 301
+/github                    /en/backend/docs/github-preview/ 301
+/backend/*                 /en/backend/:splat     301
+/backend                   /en/backend/           301
+/docs/brand                /en/backend/brandkit/  301
+/docs/brand/               /en/backend/brandkit/  301
+/docs                      /en/backend/docs/      301
+/docs/                     /en/backend/docs/      301
+/docs/*                    /en/backend/docs/:splat 301
+/documentation             /en/backend/docs/      301
+/guides                    /en/backend/docs/      301
+/:lang/docs/brand          /:lang/backend/brandkit/ 301
+/:lang/docs/brand/         /:lang/backend/brandkit/ 301
+/:lang/docs                /:lang/backend/docs/   301
+/:lang/docs/               /:lang/backend/docs/   301
+/:lang/docs/*              /:lang/backend/docs/:splat 301
+/:lang/documentation       /:lang/backend/docs/   301
+/:lang/guides              /:lang/backend/docs/   301
+/:lang/brandkit/           /:lang/backend/brandkit/ 301
 
-# The brand kit's old address, /<lang>/brand/. Last, so /docs/… and the short addresses above match first.
-/:lang/brand               /:lang/docs/brand/ 301
-/:lang/brand/              /:lang/docs/brand/ 301
+# The brand kit's oldest address, /<lang>/brand/. Last, so the short addresses above match first.
+/:lang/brand               /:lang/backend/brandkit/ 301
+/:lang/brand/              /:lang/backend/brandkit/ 301

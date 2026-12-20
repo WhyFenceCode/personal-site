@@ -3,7 +3,7 @@
 The site has one everyday look, set in `site.yaml` (`theme.accent` and the rest). On top of it you can make
 **profiles**: other looks, like a red and green holidays theme with candy-cane stripes, and give them **dates**,
 so the site changes on those days by itself. The easiest way is the Theme page of the [editor](../home-page/edit-page.md)
-(`pnpm dev`, then `/edit/theme`); everything is in `src/config/themes.yaml` if you'd rather write it.
+(`pnpm dev`, then `/backend/edit/theme`); everything is in `src/config/themes.yaml` if you'd rather write it.
 
 ```yaml
 everyday: default

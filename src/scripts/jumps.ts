@@ -6,11 +6,11 @@
  * site.ts (ink) and extras.ts (tilt) both ask isSmallJump() as a navigation starts, and wasSmallJump() once the new
  * page is in.
  */
-const SECTIONS = new Set(['docs', 'legal', 'edit']);
+const SECTIONS = new Set(['backend', 'legal']);
 
-/** "/en/docs/writing/blog/" → "docs" (the part after the language). */
-// The backend start page counts as part of the docs, so docs ↔ backend is a small jump too.
-const sectionOf = (u: URL) => { const s = u.pathname.split('/').filter(Boolean)[1] ?? ''; return s === 'backend' ? 'docs' : s; };
+/** "/en/backend/docs/writing/blog/" → "backend" (the part after the language). Everything under the backend (its
+    start page, the docs, the brand kit and the editor) is one section, so moving around it never animates. */
+const sectionOf = (u: URL) => u.pathname.split('/').filter(Boolean)[1] ?? '';
 
 let last = false;
 export function isSmallJump(from?: URL, to?: URL): boolean {

@@ -1,13 +1,13 @@
 ---
-/* /<lang>/docs/github-preview/: the GitHub profile README as GitHub shows it, in its light and dark themes, built from
+/* /<lang>/backend/docs/github-preview/: the GitHub profile README as GitHub shows it, in its light and dark themes, built from
    the same source as the README itself (src/lib/github-profile.ts), so what you see here is what the profile shows
    once its files are updated. Part of the docs: not indexed, not in the sitemap. */
-import Base from '../../../layouts/Base.astro';
-import PageHead from '../../../components/PageHead.astro';
-import DocsShell from '../../../components/docs/DocsShell.astro';
-import { readmeHtml } from '../../../lib/github-profile';
-import { site } from '../../../lib/config';
-import { langStaticPaths, t, href } from '../../../lib/i18n';
+import Base from '../../../../layouts/Base.astro';
+import PageHead from '../../../../components/PageHead.astro';
+import DocsShell from '../../../../components/docs/DocsShell.astro';
+import { readmeHtml } from '../../../../lib/github-profile';
+import { site } from '../../../../lib/config';
+import { langStaticPaths, t, href } from '../../../../lib/i18n';
 
 export const getStaticPaths = langStaticPaths;
 const { lang } = Astro.params as { lang: string };

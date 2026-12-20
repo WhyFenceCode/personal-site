@@ -1,10 +1,10 @@
 /**
  * The server side of the dev-only editor, and the integration that adds it (devEditor, in astro.config.mjs).
  * Under `astro dev` only, it adds two pages as routes:
- *   /<lang>/edit          src/dev/pages/data.astro     books, Strava, listening, places
- *   /<lang>/edit/content  src/dev/pages/content.astro  Markdown and settings files (see edit-content.mjs)
- *   /<lang>/edit/legal    src/dev/pages/legal.astro    the legal pages, and the legal details in site.yaml
- *   /<lang>/edit/theme    src/dev/pages/theme.astro    the accent colour in site.yaml, and theme profiles in themes.yaml
+ *   /<lang>/backend/edit          src/dev/pages/data.astro     books, Strava, listening, places
+ *   /<lang>/backend/edit/content  src/dev/pages/content.astro  Markdown and settings files (see edit-content.mjs)
+ *   /<lang>/backend/edit/legal    src/dev/pages/legal.astro    the legal pages, and the legal details in site.yaml
+ *   /<lang>/backend/edit/theme    src/dev/pages/theme.astro    the accent colour in site.yaml, and theme profiles in themes.yaml
  * and a Vite plugin that answers their /edit/api/… requests and sends /edit and /edit/content to the first language.
  * A build doesn't add either, so none of the editor ends up in dist/.
  *
@@ -28,6 +28,27 @@ const SITE = file('config/site.yaml');
 const THEMES = file('config/themes.yaml');
 // The site's first language: the content editor previews docs and settings in it.
 const DEFAULT_LANG = parse(readFileSync(SITE, 'utf8')).languages?.[0] ?? 'en';
+
+/* public/_redirects, read the way Cloudflare reads it: the first rule that matches wins; ":name" matches one part
+   of the address and "*" the rest (":splat" in the target). Re-read on every request, so edits show at once. */
+function redirectFor(pathname) {
+  if (/^\/(@|src\/|node_modules\/|_astro\/|edit\/api)/.test(pathname)) return null; // the dev server's own files
+  let text;
+  try { text = readFileSync(new URL('../../public/_redirects', import.meta.url), 'utf8'); } catch { return null; }
+  for (const line of text.split('\n')) {
+    const [from, to, code] = line.replace(/#.*/, '').trim().split(/\s+/);
+    if (!from || !to) continue;
+    const names = [];
+    const rx = new RegExp('^' + from.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/:(\w+)/g, (_, n) => { names.push(n); return '([^/]+)'; })
+      .replace(/\*$/, () => { names.push('splat'); return '(.*)'; }) + '$');
+    const m = pathname.match(rx);
+    if (!m) continue;
+    let location = to;
+    names.forEach((n, i) => { location = location.replace(`:${n}`, m[i + 1]); });
+    return { location, code: Number(code) || 301 };
+  }
+  return null;
+}
 const TRAINING = file('data/training.json');
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 
@@ -384,10 +405,10 @@ export function devEditor() {
     hooks: {
       'astro:config:setup': ({ command, config, injectRoute, updateConfig }) => {
         if (command !== 'dev') return;
-        injectRoute({ pattern: '/[lang]/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
-        injectRoute({ pattern: '/[lang]/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
-        injectRoute({ pattern: '/[lang]/edit/legal', entrypoint: new URL('./pages/legal.astro', import.meta.url) });
-        injectRoute({ pattern: '/[lang]/edit/theme', entrypoint: new URL('./pages/theme.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/backend/edit', entrypoint: new URL('./pages/data.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/backend/edit/content', entrypoint: new URL('./pages/content.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/backend/edit/legal', entrypoint: new URL('./pages/legal.astro', import.meta.url) });
+        injectRoute({ pattern: '/[lang]/backend/edit/theme', entrypoint: new URL('./pages/theme.astro', import.meta.url) });
         updateConfig({ vite: { plugins: [devEdit(config.markdown)] } });
       },
     },
@@ -411,13 +432,20 @@ function devEdit(markdown) {
           res.setHeader('Cache-Control', 'no-store');
           res.end(type === 'application/json' ? JSON.stringify(body) : body);
         };
-        // The pages are /<lang>/edit[/content|/legal|/style] (src/dev/pages/). Without a language they go to the
-        // site's first one.
-        const short = url.pathname.match(/^\/edit(\/(?:content|legal|theme))?\/?$/);
-        if (short) { res.statusCode = 302; res.setHeader('Location', `/${DEFAULT_LANG}/edit${short[1] ?? ''}/`); return res.end(); }
-        // The Theme page was called Style.
-        const style = url.pathname.match(/^(\/[a-z]{2})?\/edit\/style\/?$/);
-        if (style) { res.statusCode = 301; res.setHeader('Location', `${style[1] ?? `/${DEFAULT_LANG}`}/edit/theme/`); return res.end(); }
+        // The pages are /<lang>/backend/edit[/content|/legal|/theme] (src/dev/pages/). The old and short addresses
+        // (/edit, /en/backend/edit/…, /backend/edit without a language, and /edit/style from when Theme was called Style)
+        // all lead there, for good.
+        const old = url.pathname.match(/^(?:\/([a-z]{2}))?(?:\/backend)?\/edit(?:\/(content|legal|theme|style))?\/?$/);
+        if (old && !/^\/[a-z]{2}\/backend\/edit(\/(content|legal|theme))?\/$/.test(url.pathname)) {
+          const page = old[2] === 'style' ? 'theme' : old[2];
+          res.statusCode = 301;
+          res.setHeader('Location', `/${old[1] ?? DEFAULT_LANG}/backend/edit/${page ? `${page}/` : ''}${url.search}`);
+          return res.end();
+        }
+        // public/_redirects is only read by the host, so under `pnpm dev` the same short addresses (/docs, /brandkit…)
+        // are followed here too, and work the same on both.
+        const to = redirectFor(url.pathname);
+        if (to) { res.statusCode = to.code; res.setHeader('Location', to.location); return res.end(); }
         if (!url.pathname.startsWith('/edit/api')) return next();
         // Only this page may write: another site open in the browser can't post here, because it would have
         // to send a non-form content type from a different origin, which the browser won't do without asking us first.

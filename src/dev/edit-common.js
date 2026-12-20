@@ -7,7 +7,7 @@ export const el = (tag, props = {}, ...kids) => {
   return e;
 };
 
-/** /edit/api/<kind>, with the page's language when it has one (/en/edit → lang=en). */
+/** /edit/api/<kind>, with the page's language when it has one (/en/backend/edit → lang=en). */
 export const lang = () => location.pathname.match(/^\/([a-z]{2})\//)?.[1] ?? '';
 export const api = (kind, params = {}) => {
   const q = new URLSearchParams({ ...(lang() && { lang: lang() }), ...params }).toString();

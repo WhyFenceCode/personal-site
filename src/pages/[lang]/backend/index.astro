@@ -2,10 +2,10 @@
 /* The backend: the start page for the parts of the site that are about the site itself. Three ways in:
    the docs (how to run and change it), the brand kit (how it looks) and, under `pnpm dev` only, the editor.
    Like the docs it's an internal reference: not in the sitemap, not indexed. */
-import Base from '../../layouts/Base.astro';
-import PageHead from '../../components/PageHead.astro';
+import Base from '../../../layouts/Base.astro';
+import PageHead from '../../../components/PageHead.astro';
 import { getCollection } from 'astro:content';
-import { langStaticPaths, t, href } from '../../lib/i18n';
+import { langStaticPaths, t, href } from '../../../lib/i18n';
 
 export const getStaticPaths = langStaticPaths;
 const { lang } = Astro.params as { lang: string };

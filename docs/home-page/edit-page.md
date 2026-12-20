@@ -7,9 +7,14 @@ the real page beside it. It only exists while the dev server runs:
 pnpm dev
 ```
 
-then open <http://localhost:4321/en/edit/> (or just `/edit`), or go to **Backend** (`/en/backend/`, linked in the
-footer) and pick **Edit**. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no
-`/edit`.
+then open <http://localhost:4321/en/backend/edit/> (or just `/edit`, which leads there), or go to **Backend**
+(`/en/backend/`, linked in the footer) and pick **Edit**. It isn't part of the built site: nothing of it is in
+`dist/`, and the live site has no `/backend/edit`.
+
+Everything about the site itself lives under `/backend/`: the docs at `/backend/docs/`, the brand kit at
+`/backend/brandkit/` and the editor at `/backend/edit/`. The old addresses (`/docs/…`, `/en/docs/brand/`, `/edit/…`)
+redirect there for good, so typing `/docs` always works. Moving between backend pages never plays the page
+transition.
 
 The editor fills the window like an app: no site header or footer, just a sidebar down the left and the page on the
 right. The sidebar starts with **← Backend** (back to the backend page), then the four pages: **Data**, **Content**,
@@ -107,7 +112,7 @@ details, the open page, or both.
 
 ## Theme
 The look of the site, and the looks it changes into on certain days (all of it in [Themes](../site/themes.md)).
-(It used to be called Style; `/edit/style` still leads here.)
+(It used to be called Style; `/backend/edit/style` still leads here.)
 
 - **Today:** which look a visitor sees on a day (today, or any date you pick) and why. **Wear it here** puts
   that look on the editor page; **Home page with it ↗** opens the home page in it.

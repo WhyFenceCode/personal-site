@@ -1,4 +1,4 @@
-// src/config/site.yaml in the editor: the Theme page (/<lang>/edit/theme: the default accent colour, plus the
+// src/config/site.yaml in the editor: the Theme page (/<lang>/backend/edit/theme: the default accent colour, plus the
 // profiles and dates of themes.yaml through edit-theme.js), and the legal details
 // form that the Legal page shows as its "Details" (legalForm, used by edit-content.js). Saves through /edit/api.
 import { api, post, register, markSaved, setStatus, today } from './edit-common.js';

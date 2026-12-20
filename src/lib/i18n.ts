@@ -29,13 +29,15 @@ export function t(lang: Lang, key: string, vars: Record<string, string | number>
 export const useT = (lang: Lang) => (key: string, vars?: Record<string, string | number>) => t(lang, key, vars);
 
 /** Pages that CTAs and nav can point at. */
-const PAGES: Record<string, string> = { home: '', projects: 'projects/', blog: 'blog/', docs: 'docs/', backend: 'backend/', brand: 'docs/brand/', resume: 'resume/', about: 'about/', contact: '#contact' };
+const PAGES: Record<string, string> = { home: '', projects: 'projects/', blog: 'blog/', docs: 'backend/docs/', backend: 'backend/', brand: 'backend/brandkit/', edit: 'backend/edit/', resume: 'resume/', about: 'about/', contact: '#contact' };
 
 /** Build a localised URL. `to` is a page key, a page key with a slug ("projects/orbit"), or a full URL. */
 export function href(lang: Lang, to: string): string {
   if (/^(https?:|mailto:|\/)/.test(to)) return to;
   if (to === 'contact') return `/${lang}/#contact`;
   if (PAGES[to] !== undefined) return `/${lang}/${PAGES[to]}`;
+  // The docs and the editor live under the backend: "docs/writing/blog" → /<lang>/backend/docs/writing/blog/.
+  if (/^(docs|edit)\//.test(to)) to = `backend/${to}`;
   return `/${lang}/${to.replace(/^\/|\/$/g, '')}/`;
 }
 

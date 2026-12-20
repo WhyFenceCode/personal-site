@@ -25,7 +25,7 @@ pnpm check       # type check
 | Projects (`/<lang>/projects/`) | `src/content/projects/<lang>/<slug>.md` |
 | Blog posts (`/<lang>/blog/`, latest at `/blog/newest`, RSS at `/rss.xml`) | `src/content/blog/<lang>/<slug>.md` or `<slug>/index.md` |
 | A website or a GitHub repository inside a post or case study | `::site{url="…"}` and `::repo{name="owner/name"}` in the Markdown |
-| Docs (`/<lang>/docs/`) and the brand kit (`/<lang>/docs/brand/`) | `docs/` and `src/pages/[lang]/docs/brand.astro` |
+| Docs (`/<lang>/backend/docs/`) and the brand kit (`/<lang>/backend/brandkit/`) | `docs/` and `src/pages/[lang]/backend/brandkit.astro` |
 | Roles | `src/content/experience/<lang>/<slug>.md` |
 | Education (set `featured: true` for the home page) | `src/content/education/<lang>/<slug>.md` |
 | About page | `src/content/pages/<lang>/about.md` |
@@ -60,7 +60,7 @@ Create a component in `src/sections/`, register it in `src/sections/index.ts`, a
 ## Docs
 Step-by-step guides are in [docs/](docs/README.md), in three folders: **writing** (blog posts, embeds, projects,
 3D models), **home-page** (every block's data) and **site** (look and feel, launching, scheduled rebuilds). The site
-shows all of them at `/en/docs/`, with the brand kit at `/en/docs/brand/`.
+shows all of them at `/en/backend/docs/`, with the brand kit at `/en/backend/brandkit/`.
 
 ## GitHub activity
 Set `github.username` in `site.yaml`. Public data only, fetched at build time, no token. If your GitHub

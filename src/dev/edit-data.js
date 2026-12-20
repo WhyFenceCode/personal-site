@@ -1,4 +1,4 @@
-// /<lang>/edit: books, Strava, listening and places. Reads and writes through /edit/api (src/dev/edit-plugin.mjs).
+// /<lang>/backend/edit: books, Strava, listening and places. Reads and writes through /edit/api (src/dev/edit-plugin.mjs).
 import { el, api, post, register, markSaved, setStatus, monthNow, today, monthLabel } from './edit-common.js';
 
 export async function initData(root) {

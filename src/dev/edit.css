@@ -1,4 +1,4 @@
-/* The dev-only editor (/<lang>/edit and /<lang>/edit/content). Built from the docs page's parts: the same sidebar,
+/* The dev-only editor (/<lang>/backend/edit and /<lang>/backend/edit/content). Built from the docs page's parts: the same sidebar,
    the hairline rows, pill chips and mono labels, so it reads as part of the site. Imported by EditShell.astro. */
 
 /* ---------- The frame: fills the window like an app, no site header (EditShell.astro) ---------- */

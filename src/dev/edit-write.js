@@ -163,6 +163,11 @@ export function writeMode(ctx) {
         opacity: .75; pointer-events: none; white-space: nowrap; font-weight: 400; font-style: normal; padding-left: .76em;
         background: linear-gradient(currentColor, currentColor) 0 50% / .58em .95em no-repeat; }
       .ed-empty.ed-here::before { background: none; }
+      /* A filled-in field (the title, the summary) you're not typing in: the same grey block at its end, so it's
+         plain you can click in and carry on. It goes while the cursor is in it, since the real cursor takes over. */
+      .ed-writing[data-prompt]:not(.prose-site):not(.ed-empty):not(:focus)::after { content: ""; display: inline-block;
+        width: .58em; height: .95em; margin-left: .06em; vertical-align: -.12em; background: var(--muted, #888); opacity: .45;
+        pointer-events: none; -webkit-text-stroke: 0; }
       /* The site's cursor dot is no good for placing a caret, and with it the page hides the pointer
          (layouts/Base.astro): while writing, the dot goes and the browser's own pointers come back. */
       #ring { display: none !important; }
