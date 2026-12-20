@@ -24,4 +24,4 @@ profiles:
     pattern: stripes
     cursor: pattern
 schedule:
-  - { profile: holidays, from: 12-01, to: 01-01 }
+  - { profile: holidays, from: 12-22, to: 01-01 }
