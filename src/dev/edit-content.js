@@ -28,7 +28,9 @@ export async function initContent(root) {
   };
   register({ dirty, save });
   // Blanks in the frontmatter («Date») drawn as chips that open a picker, and "+ Field" (edit-fields.js).
-  const fields = frontmatterFields({ text, current: () => current, sync: () => sync(), status: (t, k) => status(t, k), addImage: uploadImageFile, publish: () => publish() });
+  const fields = frontmatterFields({ text, current: () => current, sync: () => sync(), status: (t, k) => status(t, k), addImage: uploadImageFile, publish: () => publish(),
+    // The cover as the preview shows it (for the focus point picker), or null.
+    coverSrc: () => { try { return $('#preview').contentDocument?.querySelector('.post-cover img')?.currentSrc || null; } catch { return null; } } });
 
   /* ---------- The file list, in the sidebar ---------- */
   async function loadList() { list = await (await fetch(api('files'))).json(); renderList(); }
@@ -237,7 +239,7 @@ export async function initContent(root) {
     if (swapIn(r)) { shown = value; liveBadge(true); }
   }
   /** Puts rendered text in the preview page in place of its own; false if the page isn't ready or has no text area. */
-  function swapIn({ html, title, cover, coverAlt }) {
+  function swapIn({ html, title, cover, coverAlt, coverFocus }) {
     let doc;
     try { doc = $('#preview').contentDocument; } catch { return false; }
     const box = doc?.querySelector('.post-prose, .case-prose, .docs-prose, main .prose-site');
@@ -254,11 +256,11 @@ export async function initContent(root) {
     box.insertBefore(tpl.content, after);
     const heading = doc.querySelector('#page-title, .docs-title') ?? (legal ? box.querySelector(':scope > h2') : null);
     if (title && heading) heading.textContent = title;
-    showCover(doc, cover, coverAlt);
+    showCover(doc, cover, coverAlt, coverFocus);
     return true;
   }
   /** A post's cover image, from the unsaved text: the page only has the saved one (or none) until you save. */
-  function showCover(doc, cover, alt) {
+  function showCover(doc, cover, alt, focus) {
     const head = doc.querySelector('.post-head');
     if (!head || cover === undefined) return;
     let fig = doc.querySelector('.post-cover');
@@ -271,11 +273,14 @@ export async function initContent(root) {
       for (const a of head.attributes) if (a.name.startsWith('data-astro-cid')) fig.setAttribute(a.name, '');
       head.before(fig); // above the title, as on the page
     }
-    const img = fig.querySelector('img');
-    if (img?.dataset.src === cover) { img.alt = alt ?? ''; return; }
-    const next = doc.createElement('img');
-    next.src = cover; next.dataset.src = cover; next.alt = alt ?? ''; next.decoding = 'async';
-    fig.replaceChildren(next);
+    let img = fig.querySelector('img');
+    if (img?.dataset.src !== cover) {
+      img = doc.createElement('img');
+      img.src = cover; img.dataset.src = cover; img.decoding = 'async';
+      fig.replaceChildren(img);
+    }
+    img.alt = alt ?? '';
+    img.style.objectPosition = focus ?? '';
   }
   /** The page in the preview without the site's header (and the banner over it): the editor is the frame now. */
   function plainPage() {

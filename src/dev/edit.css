@@ -311,3 +311,8 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-row.ed-on-now { box-shadow: inset 3px 0 0 var(--accent); padding-left: 10px; }
 .ed-row.ed-on-now .ed-date-note::after { content: " · on"; color: var(--fg); }
 @media (max-width: 720px) { .cols-date { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+
+/* The focus point picker: the cover, click the spot to keep in view. */
+.ed-focus { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 10px; cursor: crosshair; border-radius: 4px; overflow: hidden; background: #D6D6D6; }
+.ed-focus img { display: block; max-width: 100%; max-height: 260px; width: auto; height: auto; }
+.ed-focus-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--fg); pointer-events: none; }

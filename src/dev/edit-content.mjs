@@ -248,7 +248,8 @@ export async function renderPreview(body, markdown) {
     ? (/^(\w+:|\/)/.test(frontmatter.cover) ? frontmatter.cover : `/@fs/${join(dirname(file), frontmatter.cover).replace(/\\/g, '/').replace(/^\/+/, '')}`)
     : '';
   const fm = { title: typeof frontmatter.title === 'string' ? frontmatter.title : null, summary: typeof frontmatter.summary === 'string' ? frontmatter.summary : null,
-    cover, coverAlt: typeof frontmatter.coverAlt === 'string' ? frontmatter.coverAlt : '' };
+    cover, coverAlt: typeof frontmatter.coverAlt === 'string' ? frontmatter.coverAlt : '',
+    coverFocus: typeof frontmatter.coverFocus === 'string' && !frontmatter.coverFocus.includes('«') ? frontmatter.coverFocus : '' };
   if (body.blocks) return { ...fm, ...(await renderBlocks(content, file, frontmatter)) };
   return { html: await renderHtml(content, file, frontmatter), ...fm };
 }

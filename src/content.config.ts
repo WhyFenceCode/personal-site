@@ -97,6 +97,7 @@ const blog = defineCollection({
     // What goes at the top of the post, under the title. Set one: the first of these that's set is used.
     cover: image().optional(),              // an image: ./images/cover.jpg beside the Markdown file (also on the post's card)
     coverAlt: z.string().default(''),
+    coverFocus: z.string().optional(),      // the spot to keep in view when the cover is cropped: "top", "center 30%", "40% 60%" (x y)
     model: z.string().optional(),           // a 3D model to drag and spin, e.g. /models/foil.glb (file in public/models/)
     modelAngle: z.object({ turn: z.number().default(54), tilt: z.number().default(26) }).default({ turn: 54, tilt: 26 }),
     live: z.url().optional(),               // a website, in the browser frame (loads the real site when it allows it)

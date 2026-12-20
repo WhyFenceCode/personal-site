@@ -34,8 +34,9 @@ Optional fields:
 
 | Field | Example | What it does |
 | --- | --- | --- |
-| `cover` | `./images/cover.jpg` | Image at the very top of the post, above the title; also on the post's card on the blog page. Put it in an `images/` folder next to the file. |
+| `cover` | `./images/cover.jpg` | Image at the very top of the post, above the title. It's sized so the title and the first line of text fit on the first screen: a wide strip (up to 3:1), cropped around `coverFocus`; also on the post's card on the blog page. Put it in an `images/` folder next to the file. |
 | `coverAlt` | `The hull on the bench` | Describes the cover for screen readers. |
+| `coverFocus` | `"40% 25%"` | The spot to keep in view when the cover is cropped (x y, or `top`, `center`, `bottom`). In the editor, click the spot on the image. |
 | `model` | `/models/foil.glb` | Instead of an image: a 3D model to drag and spin above the title (file in `public/models/`). `modelAngle: { turn: 54, tilt: 26 }` sets where it starts. |
 | `live` | `https://example.com` | Instead of an image: a website above the title, in the browser frame (it loads the real site when the site allows it; `preview: false` never does). |
 | `repo` | `owner/name` | Instead of an image: a public GitHub repository above the title, in the repo viewer. |

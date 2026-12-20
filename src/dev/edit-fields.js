@@ -15,6 +15,7 @@ const BLOG = [
   { key: 'summary', label: 'Summary', kind: 'long', need: true, hint: 'One or two lines: on the blog page and in link previews' },
   { key: 'cover', label: 'Cover', kind: 'header', hint: 'What goes at the top of the post: an image, a 3D model, a site or a repo' },
   { key: 'coverAlt', label: 'Describe the image', kind: 'text', hint: 'For screen readers: what the cover shows' },
+  { key: 'coverFocus', label: 'Focus point', kind: 'focus', hint: 'The spot to keep in view when the cover is cropped: click it on the image' },
   { key: 'model', label: '3D model', kind: 'model', hint: 'A .glb in public/models/ to drag and spin at the top' },
   { key: 'live', label: 'Live site', kind: 'url', hint: 'A website, in the browser frame at the top' },
   { key: 'repo', label: 'GitHub repo', kind: 'repo', hint: 'A public repo at the top: owner/name, or paste its GitHub link' },
@@ -87,7 +88,7 @@ export function yamlStr(s, inFlow = false) {
 }
 const yamlList = (s) => `[${String(s).split(',').map((x) => x.trim()).filter(Boolean).map((x) => yamlStr(x, true)).join(', ')}]`;
 
-const ICON = { repo: '⌥', date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
+const ICON = { focus: '⌖', repo: '⌥', date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
 
 /* ---------- Where things are in the text ---------- */
 const BLANK = /«([^«»\n]{1,60})»/g;
@@ -294,6 +295,26 @@ export function frontmatterFields(ctx) {
     bool: (b) => [el('div', { className: 'ed-picks two' }, pick('Yes', () => setValue(b, 'true')), pick('No', () => setValue(b, 'false'))), actions(b)],
     enum: (b) => [el('div', { className: 'ed-picks' }, b.field.options.map((o) => pick(o, () => setValue(b, o)))), actions(b)],
     model: (b) => modelPicker(b, (p) => setValue(b, p)),
+    // Click the spot on the cover that has to stay in view; it's saved as "x% y%".
+    focus: (b) => {
+      const src = ctx.coverSrc();
+      if (!src) return [el('p', { className: 'ed-hint', textContent: 'Add a cover image first (and let the preview show it), then pick its focus point here.' }), actions(b)];
+      const dot = el('i', { className: 'ed-focus-dot', hidden: true });
+      const img = el('img', { src, alt: '' });
+      const box = el('div', { className: 'ed-focus', title: 'Click the spot to keep in view' }, img, dot);
+      box.onclick = (e) => {
+        const r = img.getBoundingClientRect();
+        const x = Math.round(Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * 100);
+        const y = Math.round(Math.min(1, Math.max(0, (e.clientY - r.top) / r.height)) * 100);
+        setValue(b, `"${x}% ${y}%"`);
+      };
+      box.onmousemove = (e) => {
+        const r = img.getBoundingClientRect();
+        dot.hidden = false; dot.style.left = `${e.clientX - r.left}px`; dot.style.top = `${e.clientY - r.top}px`;
+      };
+      box.onmouseleave = () => { dot.hidden = true; };
+      return [box, el('div', { className: 'ed-picks' }, ['top', 'center', 'bottom'].map((o) => pick(o, () => setValue(b, o)))), actions(b)];
+    },
     header: (b) => {
       const blog = fieldsOf(ctx.current().path) === BLOG;
       const image = () => choose('image/*', async (file) => {
