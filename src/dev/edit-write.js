@@ -165,6 +165,13 @@ export function writeMode(ctx) {
       .ed-writing [data-ed-cap] { cursor: text !important; outline: none; min-width: 9em; min-height: 1.4em; display: inline-block; }
       .ed-writing figcaption[data-ed-cap], .ed-writing p[data-ed-cap] { display: block; }
       .ed-writing [data-ed-cap].ed-empty::before { position: absolute; left: 50%; transform: translateX(-50%); }
+      /* A grid while writing: bigger pictures, spaced out, each with its caption line under it. */
+      .ed-writing .ed-grid .ig-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 28px 24px; }
+      .ed-writing .ed-grid .ig-item { height: auto; flex: none; overflow: visible; border: 0; border-radius: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
+      .ed-writing .ed-grid .ig-item img { position: static !important; height: auto !important; aspect-ratio: var(--ar); border: 1px solid var(--line, #ccc) !important; border-radius: 10px !important; background: #D6D6D6; }
+      .ed-writing .ed-item-cap { display: block; position: relative; font-size: 14px; line-height: 1.4; color: var(--fg, #111); text-align: left; min-height: 1.4em; }
+      .ed-writing .ed-item-cap.ed-empty::before { left: 0; transform: none; }
+      .ed-writing .ed-grid .ig-cap { margin-top: 18px; }
       .ed-writing .ed-plain-cap { display: block; margin: 10px auto 0; text-align: center; font-size: 14px; color: var(--muted, #777); position: relative; }
       .ed-writing .im-cap [data-ed-cap].ed-empty::before, .ed-writing .cb-cap.ed-empty::before, .ed-writing .mv-title.ed-empty::before { left: 0; transform: none; }
       .ed-writing .cb-cap[data-ed-cap].ed-empty::before { left: 14px; top: 10px; }
@@ -262,7 +269,18 @@ export function writeMode(ctx) {
     cap.contentEditable = 'true';
     cap.dataset.edCap = '';
     cap.dataset.prompt = 'Add a caption';
-    return { kind, was: cap.textContent.trim() };
+    // In a grid, each picture gets its own caption line too (its ::image[…] label).
+    const items = [];
+    if (fig.matches('.ig')) fig.querySelectorAll('.ig-item').forEach((it, k) => {
+      const c = mk('span', 'ed-item-cap');
+      c.contentEditable = 'true';
+      c.dataset.edCap = ''; c.dataset.edItem = String(k); c.dataset.prompt = 'Caption this one';
+      c.textContent = it.dataset.zoomCaption ?? '';
+      it.append(c);
+      items.push(c.textContent.trim());
+    });
+    if (fig.matches('.ig')) { cap.dataset.prompt = 'Add a caption for the grid'; fig.classList.add('ed-grid'); }
+    return { kind, was: cap.textContent.trim(), items };
   }
   /** An embed's Markdown with the caption typed under it. */
   function withCaption(md, kind, text) {
@@ -278,7 +296,19 @@ export function writeMode(ctx) {
     const q = (v) => v.replace(/"/g, '&quot;');
     return `::image[${t.replace(/([\[\]\\])/g, '\\$1')}]{src="${q(m[2])}" alt="${q(m[1] || t)}"}`;
   }
-  const capOf = (run) => run.map((e) => (e.matches('[data-ed-cap]') ? e : e.querySelector('[data-ed-cap]'))).find(Boolean);
+  const capOf = (run) => run.map((e) => (e.matches('[data-ed-cap]:not([data-ed-item])') ? e : e.querySelector('[data-ed-cap]:not([data-ed-item])'))).find(Boolean);
+  const itemCapsOf = (run) => run.flatMap((e) => [...e.querySelectorAll('[data-ed-item]')]);
+  const capText = (c) => c.textContent.replace(/\s+/g, ' ').trim();
+  /** A grid's Markdown with the k-th picture's caption set: ::image[…]{…}, or the "title" of a ![alt](src). */
+  function withItemCaption(md, k, text) {
+    let n = -1;
+    const lab = text ? `[${text.replace(/([\[\]\\])/g, '\\$1')}]` : '';
+    return md.split('\n').map((line) => {
+      if (!/^\s*(::image\b|!\[)/.test(line) || ++n !== k) return line;
+      if (/^\s*::image/.test(line)) return line.replace(/^(\s*::image)(\[(?:\\.|[^\]\\])*\])?/, (_, head) => head + lab);
+      return line.replace(/^(\s*!\[[^\]]*\]\()([^)\s]+)(?:\s+"(?:\\.|[^"\\])*")?\)/, (_, head, src) => `${head}${src}${text ? ` "${text.replace(/(["\\])/g, '\\$1')}"` : ''})`);
+    }).join('\n');
+  }
 
   /** An embed, image or code block last in the text gets an empty paragraph after it, so there's somewhere to type. */
   function trailingLine() {
@@ -360,8 +390,14 @@ export function writeMode(ctx) {
       const run = els.slice(i, j);
       const b = id !== undefined ? blocks[+id] : null;
       if (el.dataset.mdAtom) {
-        const cap = b.cap && capOf(run), now = cap?.textContent.replace(/\s+/g, ' ').trim() ?? '';
-        out.push(cap && now !== b.cap.was ? withCaption(b.md, b.cap.kind, now) : b.md);
+        let md = b.md;
+        const cap = b.cap && capOf(run), now = cap ? capText(cap) : '';
+        if (cap && now !== b.cap.was) md = withCaption(md, b.cap.kind, now);
+        if (b.cap?.items?.length) itemCapsOf(run).forEach((c) => {
+          const k = +c.dataset.edItem, t = capText(c);
+          if (t !== b.cap.items[k]) md = withItemCaption(md, k, t);
+        });
+        out.push(md);
       }
       else if (b && run.map(bare).join('') === b.snapshot) out.push(b.md);
       else for (const x of run) { const md = blockMd(x).trim(); if (md) out.push(md); }
