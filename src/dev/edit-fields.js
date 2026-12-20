@@ -148,7 +148,7 @@ export function frontmatterFields(ctx) {
     marksAt.forEach(({ b, i, publish }) => {
       if (publish) {
         html += esc(text.value.slice(at, draftEnd));
-        html += `<span class="ed-publish-at"><button type="button" class="ed-publish" title="Set draft: false and save. It goes live once you commit and push.">Publish ↑</button></span>`;
+        html += `<span class="ed-publish-at"><button type="button" class="ed-publish" title="Remove draft: true and save. It goes live once you commit and push.">Publish</button></span>`;
         at = draftEnd;
         return;
       }

@@ -125,15 +125,15 @@ export async function initContent(root) {
   }
   $('#save').onclick = save;
 
-  /** Publish a draft post: draft: false in its frontmatter (one undo step), then save. */
+  /** Publish a draft post: take its draft: true line out (one undo step), then save. */
   async function publish(path) {
     if (path && path !== current?.path) { await open(path); if (current?.path !== path) return; }
     const m = DRAFT.exec(fmOf(text.value));
     if (!m) return;
     const at = 4 + m.index; // after the opening "---\n"
     text.focus({ preventScroll: true });
-    text.setSelectionRange(at, at + m[0].length);
-    document.execCommand('insertText', false, 'draft: false');
+    text.setSelectionRange(at, at + m[0].length + 1); // the line and its newline
+    document.execCommand('delete');
     sync();
     await save();
     if (!dirty()) status('Published: it goes live once you commit and push', 'ok');

@@ -160,12 +160,15 @@
 .ed-fill i { font-style: normal; color: transparent; }
 .ed-fill i:first-child { position: relative; }
 .ed-fill i:first-child::after { content: attr(data-icon); position: absolute; inset: 0 .1em 0 -.45em; display: grid; place-items: center; color: var(--accent); font-size: .78em; line-height: 1; }
-/* Publish: a small card just after a draft's "draft: true" line, in the space past the end of the line. */
-.ed-publish-at { position: relative; display: inline-block; width: 0; }
+/* Publish: a chip like the blanks, just after a draft's "draft: true" line, in the space past the end of the line.
+   The anchor is an empty inline box on that line, so the chip centres on the line's text. */
+.ed-publish-at { position: relative; }
 .ed-publish { position: absolute; left: 1.5ch; top: 50%; transform: translateY(-50%); pointer-events: auto; cursor: pointer; white-space: nowrap;
-  font: 600 12px/1 var(--font-sans, inherit); letter-spacing: .02em; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--fg);
-  background: var(--accent); color: var(--fg); box-shadow: 0 4px 14px color-mix(in srgb, var(--accent) 35%, transparent); transition: transform .2s var(--ease), box-shadow .2s; }
-.ed-publish:hover { transform: translateY(-50%) scale(1.05); box-shadow: 0 6px 18px color-mix(in srgb, var(--accent) 45%, transparent); }
+  font: inherit; line-height: 1.5; color: var(--fg); padding: 0 .8ch; border: 0; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg)); outline: 1.5px dashed var(--accent); outline-offset: -1px;
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 16%, var(--bg)); transition: background .2s, outline-color .2s; }
+.ed-publish:hover { outline-style: solid; background: color-mix(in srgb, var(--accent) 28%, var(--bg)); }
+.ed-publish::before { content: "↑"; color: var(--accent); margin-right: .6ch; }
 /* A draft in the sidebar: a highlighted tag that turns into Publish under the pointer. */
 .ed-nav li a .ed-draft { cursor: pointer; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); color: var(--fg); }
 .ed-draft::after { content: "Draft"; }
