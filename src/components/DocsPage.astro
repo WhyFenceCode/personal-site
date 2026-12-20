@@ -9,6 +9,7 @@ import { getCollection, render, type CollectionEntry } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import PageHead from './PageHead.astro';
 import DocsShell from './docs/DocsShell.astro';
+import BackendSwitch from './docs/BackendSwitch.astro';
 import { t, href, type Lang } from '../lib/i18n';
 
 interface Props { lang: Lang; slug: string }
@@ -26,7 +27,7 @@ const h2s = headings.filter((h) => h.depth === 2);
 <Base lang={lang} page="docs" title={`${t(lang, 'nav.docs')}: ${titleOf(entry)}`} description="How this site is put together and how to change it." noindex>
   <div class="wrap">
     <PageHead title={t(lang, 'nav.docs')} metaLeft="Documentation" metaRight={String(all.length + 2).padStart(2, '0')} compact>
-      <p class="mono muted docs-note">Every guide for running and editing this site, and the <a class="link" href={href(lang, 'brand')}>brand kit</a> for how it looks.</p>
+      <BackendSwitch lang={lang} current="docs" />
     </PageHead>
   </div>
   <DocsShell lang={lang} current={current}>
@@ -40,7 +41,6 @@ const h2s = headings.filter((h) => h.depth === 2);
 </Base>
 
 <style>
-  .docs-note { margin: 0; text-transform: none; letter-spacing: .04em; font-size: 13px; }
   .docs-prose { max-width: 78ch; min-width: 0; }
   .docs-src { margin: 0 0 12px; text-transform: none; letter-spacing: .04em; }
   .docs-title { margin-top: 0 !important; font-size: clamp(34px, 4vw, 56px) !important; }

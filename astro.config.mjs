@@ -68,7 +68,7 @@ export default defineConfig({
     // The docs and the brand kit in them (/<lang>/docs/) are internal references, so they stay out too; /blog/newest is
     // a copy of the latest post, and /repos/ holds the code viewers' files.
     sitemap({
-      filter: (page) => { const p = new URL(page).pathname; return p !== '/' && !p.startsWith('/404') && !/^\/[a-z]{2}\/(blog\/newest|docs)\//.test(p) && !p.startsWith('/repos/'); },
+      filter: (page) => { const p = new URL(page).pathname; return p !== '/' && !p.startsWith('/404') && !/^\/[a-z]{2}\/(blog\/newest|docs|backend)\//.test(p) && !p.startsWith('/repos/'); },
       i18n: site.languages.length > 1
         ? { defaultLocale: site.languages[0], locales: Object.fromEntries(site.languages.map((/** @type {string} */ l) => [l, l])) }
         : undefined,

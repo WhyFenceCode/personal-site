@@ -9,7 +9,8 @@
 const SECTIONS = new Set(['docs', 'legal', 'edit']);
 
 /** "/en/docs/writing/blog/" → "docs" (the part after the language). */
-const sectionOf = (u: URL) => u.pathname.split('/').filter(Boolean)[1] ?? '';
+// The backend start page counts as part of the docs, so docs ↔ backend is a small jump too.
+const sectionOf = (u: URL) => { const s = u.pathname.split('/').filter(Boolean)[1] ?? ''; return s === 'backend' ? 'docs' : s; };
 
 let last = false;
 export function isSmallJump(from?: URL, to?: URL): boolean {

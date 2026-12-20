@@ -1,11 +1,22 @@
 /* The dev-only editor (/<lang>/edit and /<lang>/edit/content). Built from the docs page's parts: the same sidebar,
    the hairline rows, pill chips and mono labels, so it reads as part of the site. Imported by EditShell.astro. */
 
-/* ---------- Sidebar: the docs sidebar's look (components/docs/DocsNav.astro), for links made in the browser too ---------- */
-/* A wider sidebar than the docs' 250px: file titles, dates and draft tags need the room. (Doubled class to beat
-   DocsShell's scoped rule.) */
-@media (min-width: 761px) { .docs-shell.docs-shell:has(> .ed-nav) { grid-template-columns: minmax(0, 310px) minmax(0, 1fr); } }
-.ed-nav { position: sticky; top: calc(var(--header-h) + 24px); align-self: start; max-height: calc(100svh - var(--header-h) - 48px); overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; padding-right: 4px; }
+/* ---------- The frame: fills the window like an app, no site header (EditShell.astro) ---------- */
+/* No header, so nothing sticks under one: every "top: var(--header-h)" below lands at the window's top. */
+html[data-chrome="off"] { --header-h: 0px; }
+.ed-app { display: grid; grid-template-columns: minmax(0, 310px) minmax(0, 1fr); min-height: 100svh; }
+.ed-main { min-width: 0; padding: 0 clamp(20px, 2.5vw, 40px) 64px; }
+/* The page's first section or toolbar shouldn't sit flush against the window's top edge. */
+.ed-main > :first-child:not(.ed-toolbar):not(:has(> .ed-toolbar:first-child)) { margin-top: 28px; }
+
+/* ---------- Sidebar: the docs sidebar's look (components/docs/DocsNav.astro), full height, scrolling on its own ---------- */
+.ed-nav { position: sticky; top: 0; align-self: start; height: 100svh; overflow: hidden auto; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 28px; padding: 20px 20px 28px var(--gutter); border-right: 1px solid var(--line); }
+.ed-top { display: grid; gap: 10px; padding-bottom: 18px; border-bottom: 1.5px solid var(--fg); }
+.ed-back { justify-self: start; display: inline-flex; align-items: center; gap: 8px; padding: 6px 14px 6px 11px; border: 1px solid var(--fg); border-radius: 999px; font-size: 14px; line-height: 1.3; color: var(--fg); text-decoration: none; transition: background .2s, color .2s; }
+.ed-back span { color: var(--accent); transition: transform .2s; }
+.ed-back:hover { background: var(--fg); color: var(--bg); }
+.ed-back:hover span { transform: translateX(-3px); }
+.ed-where { margin: 0; }
 .ed-group-name { margin: 0 0 6px; color: var(--fg); display: flex; justify-content: space-between; gap: 8px; }
 .ed-group-name::before { content: "■ "; color: var(--accent); white-space: pre; }
 .ed-group-name span { margin-right: auto; }
@@ -21,10 +32,10 @@
 .ed-nav-tools { display: grid; gap: 10px; }
 .ed-nav-files { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; }
 .ed-nav-tools .ed-chip { justify-content: center; }
-@media (max-width: 760px) { .ed-nav { position: static; max-height: none; } }
+@media (max-width: 760px) { .ed-app { grid-template-columns: minmax(0, 1fr); } .ed-nav { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding-right: var(--gutter-r); } }
 
 /* ---------- Text ---------- */
-.ed-note { margin: 0; text-transform: none; letter-spacing: .04em; font-size: 13px; }
+.ed-note { margin: 0; text-transform: none; letter-spacing: .04em; font-size: 12px; line-height: 1.5; }
 .ed-src { margin: 0 0 12px; text-transform: none; letter-spacing: .04em; }
 .ed-title { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; line-height: 1; font-size: clamp(34px, 4vw, 56px); margin: 0 0 16px; }
 .ed-h { font-family: var(--font-display); font-weight: 800; font-stretch: 85%; text-transform: uppercase; font-size: 30px; line-height: 1; margin: 0; display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
@@ -114,17 +125,21 @@
 
 /* ---------- Content editor ---------- */
 .ed-content { display: grid; gap: 14px; min-width: 0; }
+/* The editor fills the window to its bottom edge: the toolbar on top, the editor (or the blank page) taking the rest.
+   Below mode lets the page grow past the window instead, so the preview waits under the fold. */
+.ed-main:has(> .ed-content) { padding-bottom: 0; }
+.ed-content { display: flex; flex-direction: column; height: 100dvh; padding-bottom: 20px; }
+.ed-content > .ed-split, .ed-content > .ed-blank { flex: 1 1 auto; min-height: 420px; height: auto; }
+.ed-content:has(> .ed-split.below:not([hidden])) { height: auto; }
 .ed-toolbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; position: sticky; top: var(--header-h); z-index: 4; background: var(--bg); padding: 10px 0; border-bottom: 1.5px solid var(--fg); }
 /* The status stays on one line (the full text is its tooltip), so the toolbar never wraps under it. */
 .ed-toolbar #status { min-width: 0; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-toolbar .path { flex: 1; min-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
-/* Editor and preview fill the screen under the site header and the toolbar (about 74px with its gap), so once the
-   editor is scrolled into place nothing else moves and the sidebar stays put beside it. */
 .ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; height: max(480px, calc(100svh - var(--header-h) - 110px)); }
 .ed-split.none { grid-template-columns: minmax(0, 1fr); }
 .ed-split.none .ed-preview { display: none; }
 /* Below: the editor keeps the screen, and the page waits under the fold at the same height. */
-.ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: max(480px, calc(100svh - var(--header-h) - 110px)); }
+.ed-content > .ed-split.below { grid-template-columns: minmax(0, 1fr); flex: none; grid-auto-rows: max(480px, calc(100dvh - 130px)); }
 .ed-pane { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr); border: 1.5px solid var(--fg); border-radius: 6px; overflow: hidden; min-height: 0; }
 .ed-pane-bar { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 14px; border-bottom: 1px solid var(--line); min-height: 42px; }
 .ed-pane-bar .mono { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
@@ -135,7 +150,7 @@
 .ed-blank { display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; color: var(--muted); padding: 40px; border: 1.5px dashed var(--line); border-radius: 6px; height: max(420px, calc(100svh - var(--header-h) - 160px)); }
 .ed-blank .ed-title { color: var(--fg); margin: 0; }
 .ed-stats { display: flex; gap: 14px; }
-@media (max-width: 1100px) { .ed-split, .ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: auto; } .ed-split .ed-pane { height: 70svh; } }
+@media (max-width: 1100px) { .ed-content { height: auto; } .ed-content > .ed-split, .ed-content > .ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: auto; } .ed-split .ed-pane { height: 70svh; } }
 
 /* The preview switch: one pill with three stops, the current one filled like a pressed chip. */
 .ed-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }

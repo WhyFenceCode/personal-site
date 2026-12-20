@@ -7,10 +7,13 @@ the real page beside it. It only exists while the dev server runs:
 pnpm dev
 ```
 
-then open <http://localhost:4321/en/edit/> (or just `/edit`), or **Edit (dev only)** at the top of the docs
-sidebar. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no `/edit`.
+then open <http://localhost:4321/en/edit/> (or just `/edit`), or go to **Backend** (`/en/backend/`, linked in the
+footer) and pick **Edit**. It isn't part of the built site: nothing of it is in `dist/`, and the live site has no
+`/edit`.
 
-It has four pages, linked at the top of its sidebar: **Data**, **Content**, **Legal** and **Theme**.
+The editor fills the window like an app: no site header or footer, just a sidebar down the left and the page on the
+right. The sidebar starts with **← Backend** (back to the backend page), then the four pages: **Data**, **Content**,
+**Legal** and **Theme**. In Content the editor and its preview stretch to the bottom of the window.
 
 ## Data
 Forms for the hand-kept lists, so you don't have to remember each file's format.
@@ -142,8 +145,8 @@ at the top stay; the rest is written out fresh).
 - `src/dev/pages/`: the four pages (`data`, `content`, `legal`, `theme`); Content and Legal are both
   `src/dev/ContentEditor.astro`. They're not in `src/pages`: the `devEditor()`
   integration in `astro.config.mjs` adds them as routes under `astro dev` only, so a build never sees them.
-- `src/dev/EditShell.astro` and `edit.css`: the frame (the site's header, a docs-style title and sidebar) and the
-  editor's styles, made from the docs page's parts.
+- `src/dev/EditShell.astro` and `edit.css`: the frame (a full-height sidebar and the page, without the site's header
+  and footer: `chrome={false}` on `Base.astro`) and the editor's styles, made from the docs page's parts.
 - `src/dev/edit-data.js`, `edit-content.js`, `edit-site.js`, `edit-common.js`: what runs in the browser.
   `edit-fields.js` has the frontmatter blanks and pickers, and each collection's fields (kept in step with
   `src/content.config.ts`: a new field there needs a line there too).

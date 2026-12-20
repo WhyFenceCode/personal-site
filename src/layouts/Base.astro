@@ -23,8 +23,9 @@ import { languages, t, switchPath, type Lang } from '../lib/i18n';
 
 /* canonical: the page's real address when it's shown at another one too (/blog/newest shows the latest post). */
 // intro: false skips the opening animation on this page (the dev-only editor, which you reload while working).
-interface Props { lang: Lang; title?: string; description?: string; page?: string; noindex?: boolean; canonical?: string; ogType?: 'website' | 'article'; intro?: boolean }
-const { lang, title, description, page = '', noindex = false, ogType = 'website', intro = true } = Astro.props;
+// chrome: false leaves out the site's header, footer and banner (the editor, which fills the window like an app).
+interface Props { lang: Lang; title?: string; description?: string; page?: string; noindex?: boolean; canonical?: string; ogType?: 'website' | 'article'; intro?: boolean; chrome?: boolean }
+const { lang, title, description, page = '', noindex = false, ogType = 'website', intro = true, chrome = true } = Astro.props;
 const fullTitle = `${site.name} | ${title ?? t(lang, 'nav.home')}`;
 const desc = description ?? t(lang, 'meta.description');
 const analytics = analyticsScript();
@@ -33,7 +34,7 @@ const showBanner = site.banner.enabled && (site.banner.pages === 'all' || page =
 const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.site ?? site.url).href;
 ---
 <!doctype html>
-<html lang={lang} data-page={page} data-intro={intro ? undefined : 'off'} data-numbers={site.typography.numbers} data-headings={site.typography.headings} data-echo={String(site.theme.headingEcho)}>
+<html lang={lang} data-page={page} data-intro={intro ? undefined : 'off'} data-chrome={chrome ? undefined : 'off'} data-numbers={site.typography.numbers} data-headings={site.typography.headings} data-echo={String(site.theme.headingEcho)}>
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
@@ -143,7 +144,7 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
       </a>
     )}
     <div id="peek" aria-hidden="true" transition:persist><canvas width="300" height="225"></canvas><img alt="" hidden /></div>
-    {showBanner && <Banner lang={lang} />}
+    {chrome && showBanner && <Banner lang={lang} />}
     <script is:inline>
       // The hero fills the first screen minus the banner; keep --banner-h in sync (0 when hidden or dismissed).
       (function () {
@@ -153,11 +154,11 @@ const canonical = new URL(Astro.props.canonical ?? Astro.url.pathname, Astro.sit
         if (b && window.ResizeObserver) new ResizeObserver(set).observe(b);
       })();
     </script>
-    <Header lang={lang} page={page} />
+    {chrome && <Header lang={lang} page={page} />}
     <main id="main" tabindex="-1">
       <slot />
     </main>
-    <Footer lang={lang} page={page} />
+    {chrome && <Footer lang={lang} page={page} />}
     {needsConsent && <CookieBanner lang={lang} />}
     <script>
       import '../scripts/site';

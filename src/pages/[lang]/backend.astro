@@ -1,0 +1,45 @@
+---
+/* The backend: the start page for the parts of the site that are about the site itself. Three ways in:
+   the docs (how to run and change it), the brand kit (how it looks) and, under `pnpm dev` only, the editor.
+   Like the docs it's an internal reference: not in the sitemap, not indexed. */
+import Base from '../../layouts/Base.astro';
+import PageHead from '../../components/PageHead.astro';
+import { getCollection } from 'astro:content';
+import { langStaticPaths, t, href } from '../../lib/i18n';
+
+export const getStaticPaths = langStaticPaths;
+const { lang } = Astro.params as { lang: string };
+const docs = await getCollection('docs');
+const parts = [
+  { n: '01', label: t(lang, 'nav.docs'), url: href(lang, 'docs'), text: 'Every guide for running and editing this site: writing posts and projects, the home page, deploying.', meta: `${docs.length} pages` },
+  { n: '02', label: t(lang, 'nav.brand'), url: href(lang, 'brand'), text: 'The rules behind how it looks: colours, type, spacing, components, and what not to do.', meta: 'Design system' },
+  ...(import.meta.env.DEV ? [{ n: '03', label: 'Edit', url: href(lang, 'edit'), text: 'Change the books, Strava, places, posts, legal pages and theme, and save straight to the project files.', meta: 'Dev server only' }] : []),
+];
+---
+<Base lang={lang} page="backend" title={t(lang, 'nav.backend')} description="The docs and brand kit behind this site." noindex>
+  <div class="wrap">
+    <PageHead title={t(lang, 'nav.backend')} metaLeft="How this site works" metaRight={String(parts.length).padStart(2, '0')} compact />
+    <ul class="be">
+      {parts.map((p) => (
+        <li><a href={p.url}>
+          <span class="mono muted be-meta"><span>{p.n}</span><span>{p.meta}</span></span>
+          <span class="display be-title">{p.label}</span>
+          <span class="be-text">{p.text}</span>
+          <span class="mono be-go">Open →</span>
+        </a></li>
+      ))}
+    </ul>
+  </div>
+</Base>
+
+<style>
+  .be { list-style: none; margin: 0; padding: 48px 0 112px; display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; }
+  .be a { height: 100%; display: grid; grid-template-rows: auto auto 1fr auto; gap: 18px; padding: 22px 24px 24px; border: 1.5px solid var(--fg); border-radius: 6px; color: var(--fg); text-decoration: none; transition: background .25s, color .25s; }
+  .be a:hover, .be a:focus-visible { background: var(--fg); color: var(--bg); }
+  .be a:hover .muted, .be a:focus-visible .muted { color: inherit; opacity: .7; }
+  .be-meta { display: flex; justify-content: space-between; gap: 12px; }
+  .be-title { font-size: clamp(40px, 5vw, 72px); line-height: .9; }
+  .be-text { font-size: 16px; line-height: 1.45; max-width: 36ch; }
+  .be-go { font-size: 12px; }
+  .be-go::first-letter { color: var(--accent); }
+</style>
