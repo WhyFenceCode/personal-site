@@ -7,7 +7,7 @@
  *                                                               a photo someone else took: "Photo: Jane Doe ↗ · CC BY 4.0"
  *                                                               in the caption bar (under a grid, all its credits)
  *
- *   :::grid[Caption for the whole grid]{height="170"}           a grid of images in justified rows: every row is
+ *   :::grid[Caption for the whole grid]{rows="2"}               a grid of images in justified rows (or staggered columns for tall ones): every row is
  *   ::image[Layup A]{src="./a.jpg" alt="…"}                     exactly the full width, each image keeps close to its
  *   ![Layup B](./b.jpg)                                         own shape (cropped a little where a row needs it)
  *   :::
@@ -86,7 +86,24 @@ export function imageNodes(node, mdPath) {
   ];
 }
 
-/** :::grid → justified rows. Each item grows from its own width at the row height (--ar), so rows fill the width. */
+/** Splits widths into n runs (in order) whose sums are as even as can be (the classic linear partition). */
+function split(ws, n) {
+  const len = ws.length;
+  if (n >= len) return ws.map((w) => [w]);
+  if (n <= 1) return [ws];
+  const pre = [0]; for (const w of ws) pre.push(pre[pre.length - 1] + w);
+  const cost = Array.from({ length: len + 1 }, () => Array(n + 1).fill(Infinity)), cut = Array.from({ length: len + 1 }, () => Array(n + 1).fill(0));
+  cost[0][0] = 0;
+  for (let i = 1; i <= len; i++) for (let k = 1; k <= Math.min(i, n); k++) for (let j = k - 1; j < i; j++) {
+    const c = Math.max(cost[j][k - 1], pre[i] - pre[j]);
+    if (c < cost[i][k]) { cost[i][k] = c; cut[i][k] = j; }
+  }
+  const out = []; let i = len;
+  for (let k = n; k >= 1; k--) { const j = cut[i][k]; out.unshift(ws.slice(j, i)); i = j; }
+  return out;
+}
+
+/** :::grid → justified rows (wide pictures) or staggered columns (tall ones), filling the width they're given. */
 export function gridNodes(node, mdPath) {
   const items = [];
   const collect = (n) => {
@@ -101,11 +118,35 @@ export function gridNodes(node, mdPath) {
   const remote = items.find((it) => /^(https?:)?\/\//i.test(it.src));
   if (remote) return bad(`:::grid can't use images from other websites (${remote.src}): download it and put it next to the file`);
   if (!items.length) return bad(':::grid has no images: put ::image{…} lines or ![alt](./file) images between :::grid and :::');
-  const h = Number(node.attributes?.height) > 60 ? Number(node.attributes.height) : 170; // the row height before rows stretch to fill
-  const out = [{ type: 'html', value: `<figure class="ig" style="--row:${h}px" data-zoom-group><div class="ig-rows">` }];
-  for (const it of items) {
-    const ar = ratioOf(it, mdPath).toFixed(3);
-    out.push({ type: 'html', value: `<div class="ig-item" style="--ar:${ar}" data-zoom-caption="${esc(it.caption)}"${creditData(it)}>` }, imageNode(it), { type: 'html', value: '</div>' });
+  // Mostly wide pictures → justified rows; mostly tall ones → staggered columns. layout="rows|columns" picks it.
+  const ars = items.map((it) => ratioOf(it, mdPath));
+  const avg = ars.reduce((a, b) => a + b, 0) / ars.length;
+  const layout = ['rows', 'columns'].includes(node.attributes?.layout) ? node.attributes.layout : avg < 0.9 && items.length > 1 ? 'columns' : 'rows';
+  const tile = (it, i, style) => [{ type: 'html', value: `<div class="ig-item" data-i="${i}" style="--ar:${ars[i].toFixed(3)};${style}" data-zoom-caption="${esc(it.caption)}"${creditData(it)}>` }, imageNode(it), { type: 'html', value: '</div>' }];
+  const out = [{ type: 'html', value: `<figure class="ig ig--${layout}" data-zoom-group><div class="ig-rows">` }];
+  if (layout === 'rows') {
+    // Rows of about three widths each (rows="N" sets how many), split so their widths are as even as can be. Each row's
+    // height follows from the page's width, so every row is exactly full width and as tall as that allows.
+    const total = ars.reduce((a, b) => a + b, 0);
+    const want = Number(node.attributes?.rows) >= 1 ? Math.min(items.length, Math.round(Number(node.attributes.rows))) : Math.max(1, Math.min(items.length, Math.round(total / 3)));
+    const rows = split(ars, want);
+    let i = 0;
+    for (const row of rows) {
+      const sum = row.reduce((a, b) => a + b, 0);
+      out.push({ type: 'html', value: `<div class="ig-row" style="--sum:${sum.toFixed(3)};--n:${row.length}">` });
+      for (const _ of row) { out.push(...tile(items[i], i, '')); i++; }
+      out.push({ type: 'html', value: '</div>' });
+    }
+  } else {
+    // Columns, each picture at its own shape; pictures go to the shortest column, so the ends are staggered.
+    const k = items.length <= 3 ? items.length : items.length === 4 ? 2 : 3;
+    const cols = Array.from({ length: k }, () => ({ h: 0, idx: [] }));
+    ars.forEach((ar, i) => { const c = cols.reduce((m, c) => (c.h < m.h ? c : m)); c.idx.push(i); c.h += 1 / ar; });
+    for (const c of cols) {
+      out.push({ type: 'html', value: '<div class="ig-col">' });
+      for (const i of c.idx) out.push(...tile(items[i], i, ''));
+      out.push({ type: 'html', value: '</div>' });
+    }
   }
   // Every credit in the grid, once each, under it: attribution visible without opening anything.
   const seen = new Set(), credits = items.filter((it) => it.credit && !seen.has(it.credit + it.license) && seen.add(it.credit + it.license));

@@ -74,18 +74,22 @@
 .credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; text-decoration-color: color-mix(in srgb, currentColor 40%, transparent); background: none !important; }
 .credit a:hover { color: var(--fg); }
 
-/* :::grid: justified rows. Each tile starts at its image's width for the row height (--ar × --row) and grows in
-   proportion to it, so every row, the last one too, is exactly the full width; images are cropped a little to fit. */
-.ig { margin: 40px 0; --k: 1; }
-.ig-rows { display: flex; flex-wrap: wrap; gap: 8px; }
-/* The grow factor is scaled ×100: CSS only shares out a fraction of the spare room when the factors add up to less
-   than 1, which would leave a lone portrait image in the last row short of the edge. */
-.ig-item { flex-grow: calc(var(--ar) * 100); flex-shrink: 1; flex-basis: calc(var(--ar) * var(--row) * var(--k)); height: calc(var(--row) * var(--k)); min-width: 0; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #D6D6D6; }
+/* :::grid (lib/images.mjs). Rows: each row is exactly the full width, its height set by the width and the pictures'
+   shapes (--sum, their widths at height 1), so pictures are barely cropped and grow with the page. Columns (mostly
+   tall pictures): each picture at its own shape, in columns whose ends are staggered. */
+.ig { margin: 40px 0; --gap: 8px; }
+.ig-rows { display: grid; gap: var(--gap); }
+.ig-row { display: flex; gap: var(--gap); aspect-ratio: var(--sum); width: 100%; }
+.ig-row .ig-item { flex: var(--ar) 1 0; }
+.ig--columns .ig-rows { grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: start; }
+.ig-col { display: grid; gap: var(--gap); }
+.ig-col .ig-item { aspect-ratio: var(--ar); }
+.ig-item { min-width: 0; position: relative; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #D6D6D6; }
 .ig-item p { display: contents; }
 .ig-item img { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; max-width: none !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; padding: 0 !important; object-fit: cover; }
 .ig-cap { margin-top: 10px; display: grid; justify-items: center; gap: 4px; font-size: 14px; color: var(--muted); text-align: center; }
 .ig-cap .credit { margin-left: 0; }
-@media (max-width: 640px) { .ig { --k: .62; } .ig-rows { gap: 6px; } }
+@media (max-width: 640px) { .ig { --gap: 6px; } }
 
 /* Images that open larger (scripts/lightbox.ts). */
 .zoomable { cursor: zoom-in; }

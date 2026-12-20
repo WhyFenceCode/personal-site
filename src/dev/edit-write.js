@@ -167,8 +167,9 @@ export function writeMode(ctx) {
       .ed-writing figcaption[data-ed-cap], .ed-writing p[data-ed-cap] { display: block; }
       .ed-writing [data-ed-cap].ed-empty::before { position: absolute; left: 50%; transform: translateX(-50%); }
       /* A grid while writing: bigger pictures, spaced out, each with its caption line under it. */
-      .ed-writing .ed-grid .ig-rows { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 28px 24px; }
-      .ed-writing .ed-grid .ig-item { height: auto; flex: none; overflow: visible; border: 0; border-radius: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
+      .ed-writing .ed-grid .ig-rows { display: grid; grid-auto-flow: row; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 28px 24px; align-items: start; }
+      .ed-writing .ed-grid :is(.ig-row, .ig-col) { display: contents; }
+      .ed-writing .ed-grid .ig-item { aspect-ratio: auto; height: auto; flex: none; overflow: visible; border: 0; border-radius: 0; background: none; display: flex; flex-direction: column; gap: 8px; }
       .ed-writing .ed-grid .ig-item img { position: static !important; height: auto !important; aspect-ratio: var(--ar); border: 1px solid var(--line, #ccc) !important; border-radius: 10px !important; background: #D6D6D6; }
       .ed-writing .ed-item-cap { display: block; position: relative; font-size: 14px; line-height: 1.4; color: var(--fg, #111); text-align: left; min-height: 1.4em; }
       .ed-writing .ed-item-cap.ed-empty::before { left: 0; transform: none; }
@@ -275,12 +276,13 @@ export function writeMode(ctx) {
     cap.dataset.prompt = 'Add a caption';
     // In a grid, each picture gets its own caption line too (its ::image[…] label).
     const items = [];
-    if (fig.matches('.ig')) fig.querySelectorAll('.ig-item').forEach((it, k) => {
+    if (fig.matches('.ig')) [...fig.querySelectorAll('.ig-item')].sort((a, b) => (+a.dataset.i || 0) - (+b.dataset.i || 0)).forEach((it, k) => {
       const c = mk('span', 'ed-item-cap');
       c.contentEditable = 'true';
       c.dataset.edCap = ''; c.dataset.edItem = String(k); c.dataset.prompt = 'Caption this one';
       c.textContent = it.dataset.zoomCaption ?? '';
       it.append(c);
+      it.style.order = String(k); // in the order they're written, whatever the page's layout
       items.push(c.textContent.trim());
     });
     if (fig.matches('.ig')) { cap.dataset.prompt = 'Add a caption for the grid'; fig.classList.add('ed-grid'); }

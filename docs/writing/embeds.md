@@ -108,20 +108,25 @@ Images inside a website frame, code viewer or 3D model don't open; they have the
 :::
 ```
 
-Justified rows: the images sit side by side in rows, each row **exactly the full width**, the last one too. Every image
-keeps close to its own shape and is cropped a little where its row needs it (a lone portrait image in a row is cropped
-the most, so mix shapes or order them so rows share out evenly). Wide images get more room than tall ones.
+The grid fills its width, and how depends on the pictures' shapes:
+
+- **Mostly wide pictures: rows.** About three pictures' widths to a row, split so rows come out even. Each row is
+  exactly the full width, and its height follows from the page width and the pictures' shapes, so they're barely
+  cropped and grow on wide screens.
+- **Mostly tall pictures: staggered columns.** Two or three columns, each picture at its own shape and added to the
+  shortest column, so the columns end at different heights.
 
 | Part | What it does |
 | --- | --- |
 | `:::grid` … `:::` | Opens and closes the grid. Every image between them, `::image` or plain `![…](…)`, goes in. |
 | `[…]` after `:::grid` | A caption under the whole grid. Optional. |
-| `height="200"` | The row height before rows stretch to fill (default 170). Bigger means fewer images per row. |
+| `layout="rows"` / `layout="columns"` | Picks the layout instead of going by the pictures' shapes. |
+| `rows="2"` | How many rows (rows layout). Fewer rows means bigger pictures. |
 | each image's `[…]` | Its caption, shown in the larger view (not on the grid, so nothing covers the pictures). |
 | each image's `credit`, `creditUrl`, `license` | As for `::image`. Shown in the larger view, and every credit is listed once under the grid ("Photos: Jane Doe ↗, Sam Lee ↗ · CC BY 4.0"). |
 
 Clicking an image opens the larger view, and the arrows step through that grid. Image sizes are read when the site
-builds, so the grid is laid out before anything loads and doesn't jump. On phones the rows are shorter.
+builds, so the grid is laid out before anything loads and doesn't jump.
 
 ## A code snippet: `::snippet`
 
@@ -293,7 +298,7 @@ line starting `::`) is left exactly as you wrote it.
 - The repository viewer: `src/lib/repos.mjs` (limits at the top) · `src/styles/repo.css` · `src/scripts/repo.ts`
 - The 3D model: `src/scripts/model-viewer.ts` (shared with the pinned one) · `src/scripts/model-embed.ts` · its frame
   in `src/styles/frame.css` · "Drag to spin": `src/i18n/<lang>.yaml` → `projects.modelHint`
-- Images and grids: `src/lib/images.mjs` (the default row height is there) · their look in `src/styles/frame.css` ·
+- Images and grids: `src/lib/images.mjs` (how rows and columns are chosen is there) · their look in `src/styles/frame.css` ·
   the plain image frame: `.prose-site img` in `src/styles/global.css` · the larger view: `src/scripts/lightbox.ts`
 - Code snippets: `snippetNodes` and `codeNodes` in `src/lib/embeds.mjs` · `.cb` in `src/styles/frame.css` · Copy: `src/scripts/code.ts`
 - Editing any of these Markdown plugins re-renders every page on the next build (`pluginsVersion` in
