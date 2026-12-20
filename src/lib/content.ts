@@ -53,14 +53,28 @@ export function credentialUrl(u?: string): string | undefined {
 }
 export const yearLabel = (v?: string, now = 'Now') => (v ? v.split('-')[0] : now);
 
+/** When a post or project goes live: true (it is), false (a draft) or the day it will. `published: date` means the
+ *  post's own date; no published (and no old draft: true) means live. */
+export function liveFrom(d: { published?: boolean | 'date' | Date; draft?: boolean; date?: Date }): boolean | Date {
+  if (d.published === undefined) return !d.draft;
+  if (d.published === 'date') return d.date ?? false;
+  return d.published;
+}
+/** Live on the site: always under pnpm dev; otherwise published, or scheduled for a day that has come (UTC). */
+export function isLive(d: Parameters<typeof liveFrom>[0], now = new Date()): boolean {
+  if (import.meta.env.DEV) return true;
+  const at = liveFrom(d);
+  return at instanceof Date ? at.getTime() <= now.getTime() : at;
+}
+
 /** Projects, featured and ordered first. Drafts only in dev. */
 export async function projectsFor(lang: Lang) {
-  return (await localized('projects', lang)).filter((p) => import.meta.env.DEV || !p.data.draft).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order || b.data.year - a.data.year);
+  return (await localized('projects', lang)).filter((p) => isLive(p.data)).sort((a, b) => Number(b.data.featured) - Number(a.data.featured) || a.data.order - b.data.order || b.data.year - a.data.year);
 }
 /** Blog posts, newest first. Drafts only in dev. Each gets its issue number (1 = the first post ever). */
 export async function postsFor(lang: Lang) {
   const posts = (await localized('blog', lang))
-    .filter((p) => import.meta.env.DEV || !p.data.draft)
+    .filter((p) => isLive(p.data))
     .sort((a, b) => b.data.date.getTime() - a.data.date.getTime() || slugOf(a.id).localeCompare(slugOf(b.id)));
   const reserved = posts.find((p) => slugOf(p.id) === 'newest');
   if (reserved) throw new Error(`[blog] ${reserved.id}: "newest" is reserved for /blog/newest. Rename the post.`);

@@ -17,8 +17,19 @@ export async function initContent(root) {
   // Legal's "Details" form; it's what shows when no legal page is open.
   const details = scope === 'legal' ? legalForm($('#details'), () => sync()) : null;
   const dirty = () => fileDirty() || !!details?.dirty();
-  const status = (t, k) => setStatus($('#status'), t, k);
-  const DRAFT = /^draft:[ \t]*true[ \t]*$/m;
+  // The status in the top row; a message too long for it (added an image, an error…) also shows in full in a note
+  // under the row for a few seconds, so nothing is cut off.
+  let toastTimer = 0;
+  const status = (t, k) => {
+    setStatus($('#status'), t, k);
+    const note = $('#toast');
+    if (!note) return;
+    clearTimeout(toastTimer);
+    if (!k || t.length < 28) { note.hidden = true; return; }
+    note.textContent = t; note.className = `ed-toast ${k === 'err' ? 'ed-err' : 'ed-ok'}`; note.hidden = false;
+    toastTimer = setTimeout(() => { note.hidden = true; }, k === 'err' ? 9000 : 5000);
+  };
+  const DRAFT = /^(?:published:[ \t]*false|draft:[ \t]*true)[ \t]*$/m;
   const fmOf = (v) => v.match(/^---\n([\s\S]*?)\n---/)?.[1] ?? '';
   const sync = () => {
     $('#save').disabled = !dirty();
@@ -48,6 +59,7 @@ export async function initContent(root) {
         }, el('span', { className: 't', textContent: x.title }),
           // A draft's tag reads "Publish" on hover; clicking it opens the post and publishes it.
           x.draft && el('span', { className: 'ed-tag ed-draft', title: 'Publish this post', onclick: (e) => { e.preventDefault(); e.stopPropagation(); publish(x.path); } }),
+          x.scheduled && el('span', { className: 'ed-tag ed-scheduled', textContent: x.scheduled.slice(5).replace('-', '/'), title: `Scheduled: goes live on ${x.scheduled}` }),
           x.date && g === 'Blog' && el('span', { className: 'd', textContent: x.date.slice(0, 7) }))))));
     }).filter(Boolean);
     if (details) groups.unshift(el('div', { className: 'ed-group' },
@@ -133,15 +145,15 @@ export async function initContent(root) {
   }
   $('#save').onclick = save;
 
-  /** Publish a draft post: take its draft: true line out (one undo step), then save. */
+  /** Publish a draft: published: false becomes published: true (an old draft: true line goes), one undo step, then save. */
   async function publish(path) {
     if (path && path !== current?.path) { await open(path); if (current?.path !== path) return; }
     const m = DRAFT.exec(fmOf(text.value));
     if (!m) return;
     const at = 4 + m.index; // after the opening "---\n"
     text.focus({ preventScroll: true });
-    text.setSelectionRange(at, at + m[0].length + 1); // the line and its newline
-    document.execCommand('delete');
+    if (m[0].startsWith('published')) { text.setSelectionRange(at, at + m[0].length); document.execCommand('insertText', false, 'published: true'); }
+    else { text.setSelectionRange(at, at + m[0].length + 1); document.execCommand('delete'); } // the line and its newline
     sync();
     await save();
     if (!dirty()) status('Published: it goes live once you commit and push', 'ok');
@@ -399,7 +411,7 @@ export async function initContent(root) {
    *  the one the cursor is on. Never in the frontmatter (that would break the file): with the cursor up there, or not
    *  in the text yet (Write mode, nothing clicked), it goes at the end of the text instead. */
   function insertBlock(block) {
-    if (write.on) write.flush(); // the page's latest words into the text first
+    if (write.on) { write.insertBlock(block); return; } // in the page, after the paragraph the cursor is in
     const { value } = text;
     const fm = value.match(/^---\r?\n[\s\S]*?\r?\n---[^\n]*(\n|$)/);
     const placed = document.activeElement === text || text.selectionEnd > 0;

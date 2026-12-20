@@ -19,6 +19,7 @@ const { lang, scope } = Astro.props;
   <div class="ed-content" id="ed-content" data-scope={scope}>
     <!-- One row: the file and its state, the tools for the text (the Markdown ones, or Write's), then the view and Save. -->
     <div class="ed-toolbar">
+      <p class="ed-toast" id="toast" hidden aria-hidden="true"></p>
       <div class="ed-tb-file">
         <span class="mono muted path" id="path">Pick a file</span>
         <span class="mono muted" id="words"></span>

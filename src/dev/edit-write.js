@@ -70,6 +70,7 @@ export function writeMode(ctx) {
     if (![...box.children].some((el) => el.dataset.mdBlock !== undefined || el.dataset.mdAtom !== undefined)) {
       const p = doc.createElement('p'); p.append(doc.createElement('br')); box.insertBefore(p, after);
     }
+    trailingLine();
     markEmpty();
     showMissing();
   }
@@ -152,6 +153,7 @@ export function writeMode(ctx) {
       #ed-caret[hidden] { display: none; }
       @keyframes ed-blink { 50% { opacity: 0; } }
       .ed-writing [data-md-atom] { cursor: default; }
+      .ed-writing [data-md-atom].ed-picked { outline: 2px solid var(--accent, #6b5bd6) !important; outline-offset: 4px; }
       .ed-writing [data-md-atom]:hover { outline: 1px dashed var(--line, #bbb); outline-offset: 4px; }
       .ed-writing .h-anchor { display: none; }
       /* An empty spot to write in: a small grey prompt with a cursor mark, gone as soon as you type. */
@@ -194,17 +196,69 @@ export function writeMode(ctx) {
     // Links are for editing here, not following (the site's router would take the frame elsewhere).
     d.addEventListener('click', (e) => { if (b.contains(e.target) && e.target.closest?.('a')) { e.preventDefault(); e.stopPropagation(); } }, true);
     d.addEventListener('selectionchange', reflect);
+    // Click an embed to pick it (then Backspace or Delete removes it); click anywhere else to let go.
+    d.addEventListener('mousedown', (e) => {
+      const atom = e.target.closest?.('[data-md-atom]');
+      pick(atom && b.contains(atom) ? atom : null);
+    }, true);
+    d.addEventListener('keydown', (e) => { if (picked?.isConnected && (e.key === 'Backspace' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); removeAtom(picked); } }, true);
+  }
+  /** An embed, image or code block last in the text gets an empty paragraph after it, so there's somewhere to type. */
+  function trailingLine() {
+    if (!box?.isConnected) return;
+    const last = [...box.children].filter((el) => !el.hidden && el.contentEditable !== 'false' || el.dataset.mdAtom).pop();
+    if (last?.dataset.mdAtom === undefined) return;
+    const p = doc.createElement('p'); p.append(doc.createElement('br'));
+    last.after(p);
+  }
+  /** The top-level block of the page's text a node is in. */
+  const blockOf = (n) => { while (n && n.parentNode !== box) n = n.parentNode; return n; };
+  /** Every element of the embed (an image, a site, a grid…) that el is part of. */
+  const atomEls = (el) => [...box.querySelectorAll(`[data-md-atom="${el.dataset.mdAtom}"]`)];
+  /** Takes an embed out of the page (and so out of the Markdown). */
+  function removeAtom(el) {
+    for (const x of atomEls(el)) x.remove();
+    picked = null;
+    trailingLine();
+    clearTimeout(timer); writeBack(); markEmpty(); placeCaret(); showMissing();
+    ctx.status('Removed it. Ctrl+Z in Beside, or don\'t save, to get it back', 'ok');
+  }
+  // An embed clicked once is picked (outlined); Backspace or Delete then removes it.
+  let picked = null;
+  function pick(el) {
+    picked?.ownerDocument && atomEls(picked).forEach((x) => x.classList.remove('ed-picked'));
+    picked = el;
+    if (el) atomEls(el).forEach((x) => x.classList.add('ed-picked'));
   }
   function keys(e) {
     const mod = e.ctrlKey || e.metaKey;
+    if (e.key === 'Backspace' || e.key === 'Delete') {
+      if (picked?.isConnected) { e.preventDefault(); removeAtom(picked); return; }
+      // Backspace right after an embed (at the start of the line below it), or Delete right before one: removes it.
+      const sel = doc.getSelection();
+      if (sel?.rangeCount && sel.isCollapsed) {
+        const r = sel.getRangeAt(0), blk = blockOf(r.startContainer);
+        if (blk) {
+          const edge = doc.createRange();
+          if (e.key === 'Backspace') { edge.setStart(blk, 0); edge.setEnd(r.startContainer, r.startOffset); }
+          else { edge.setStart(r.startContainer, r.startOffset); edge.setEnd(blk, blk.childNodes.length); }
+          const at = edge.toString().length === 0 && !edge.cloneContents().querySelector?.('img, iframe, video');
+          const next = e.key === 'Backspace' ? blk.previousElementSibling : blk.nextElementSibling;
+          if (at && next?.dataset.mdAtom !== undefined) { e.preventDefault(); removeAtom(next); return; }
+        }
+      }
+    }
     if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flush(); ctx.save(); }
     else if (mod && e.key.toLowerCase() === 'k') { e.preventDefault(); link(); }
   }
 
   /* ---------- Back to Markdown ---------- */
   function flush() { if (timer) { clearTimeout(timer); writeBack(); } }
-  function writeBack() {
+  /** Writes the page back into the text. With extra: that block goes in after the one `after` belongs to (at the end
+   *  if none); returns its place among the blocks. */
+  function writeBack(after = null, extra = null) {
     timer = 0;
+    let placedAt = -1;
     if (!box?.isConnected) return;
     const out = [];
     const els = [...box.children].filter((el) => el.contentEditable !== 'false' || el.dataset.mdAtom);
@@ -219,13 +273,30 @@ export function writeMode(ctx) {
       if (el.dataset.mdAtom) out.push(b.md);
       else if (b && run.map(bare).join('') === b.snapshot) out.push(b.md);
       else for (const x of run) { const md = blockMd(x).trim(); if (md) out.push(md); }
+      if (extra != null && placedAt < 0 && after && run.includes(after)) { placedAt = out.length; out.push(extra); }
       i = j;
     }
+    if (extra != null && placedAt < 0) { placedAt = out.length; out.push(extra); }
     const body = out.join('\n\n');
     const m = text.value.match(FM);
     const head = m ? m[1] + '\n' : '';
     const value = `${head}${body}\n`;
     if (value !== text.value) { text.value = value; ctx.changed(); }
+    return placedAt;
+  }
+  /** Puts a block (an image, an embed…) in after the paragraph the cursor is in, lays the page out again, and
+   *  scrolls to it. With the cursor nowhere in the text, it goes at the end. */
+  async function insertBlock(block) {
+    if (!box?.isConnected) return false;
+    if (timer) clearTimeout(timer);
+    const sel = doc?.getSelection?.();
+    let after = sel?.rangeCount ? sel.getRangeAt(0).startContainer : null;
+    while (after && after.parentNode !== box) after = after.parentNode;
+    const at = writeBack(after, block);
+    await start();
+    const el = box?.querySelector(`[data-md-atom="${at}"], [data-md-block="${at}"]`);
+    el?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    return true;
   }
 
   /** An element's HTML without the prompt marks this file adds, to tell whether it was changed. */
@@ -412,6 +483,7 @@ export function writeMode(ctx) {
     loaded() { if (on) start(); },
     /** Before a save, so the last keystrokes are in. */
     flush,
+    insertBlock,
     showMissing,
   };
 }

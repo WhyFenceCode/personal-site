@@ -316,3 +316,18 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-focus { position: relative; display: block; width: fit-content; max-width: 100%; margin: 0 auto 10px; cursor: crosshair; border-radius: 4px; overflow: hidden; background: #D6D6D6; }
 .ed-focus img { display: block; max-width: 100%; max-height: 260px; width: auto; height: auto; }
 .ed-focus-dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1.5px var(--fg); pointer-events: none; }
+
+/* A status message too long for the top row, in full under it for a few seconds. */
+.ed-toast { position: absolute; z-index: 40; left: 0; top: calc(100% + 8px); max-width: min(560px, 100%); margin: 0; padding: 8px 12px;
+  font: 12px/1.5 var(--font-mono); letter-spacing: .02em; color: var(--fg); background: var(--bg); border: 1px solid var(--line); border-left: 3px solid var(--accent);
+  border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,.08); pointer-events: none; }
+.ed-toast.ed-err { border-left-color: #c0392b; }
+.ed-toast[hidden] { display: none; }
+
+/* A scheduled post in the sidebar: its day, outlined in the accent. */
+.ed-nav li a .ed-scheduled { border-color: var(--accent); color: var(--fg); }
+.ed-scheduled::before { content: "◷ "; color: var(--accent); }
+/* The publish picker's "On a day" row. */
+.ed-pick-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.ed-pick-row b { font-weight: 600; font-size: 14px; flex: none; }
+.ed-pick-row .ed-in { flex: 1; min-width: 0; }

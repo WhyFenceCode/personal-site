@@ -44,7 +44,7 @@ Optional fields:
 Only one thing goes at the top: if a post has more than one of these, the first in the order `cover`, `model`, `live`,
 `repo` wins. Only an image shows on the post's card on the blog page.
 | `tags` | `[Sailing, Hardware]` | For the filter on the blog page. Not shown on the post itself. |
-| `draft` | `true` | Only shows in `pnpm dev`. Never published. |
+| `published` | `false` | When it goes live: `true` (now; the same as leaving it out), `false` (a draft: only in `pnpm dev`), `date` (on the post's `date`), or a day, like `2027-01-05`. A scheduled post goes live with the first build on or after its day; the site rebuilds every morning (09:17 UTC), see [scheduled rebuilds](../site/scheduled-rebuilds.md). The old `draft: true` still works and means `published: false`. |
 | `updated` | `2026-12-02` | Adds an "Updated" date under the title. |
 
 The `date` decides the order. The newest date is the "latest" post and what `/blog/newest` shows. Post numbers
@@ -145,7 +145,7 @@ websites, repositories, 3D models) is shown live on [examples.md](examples.md), 
 
 ## 5. Publish
 
-Set `draft: false` (or remove the line), commit and push. The site rebuilds, the post appears at the top of the
+Set `published: true` (or `date`, or a day), commit and push. The site rebuilds, the post appears at the top of the
 blog page, and `/blog/newest` moves to it.
 
 ## RSS feed

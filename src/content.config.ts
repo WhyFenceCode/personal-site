@@ -37,7 +37,10 @@ const projects = defineCollection({
     // What fills the wide window at the top of the project page: site = the browser frame (live site, screenshot or
     // art), repo = the GitHub repo viewer (needs repo:), none = nothing. Anything else goes in the Markdown: ::site, ::repo.
     showcase: z.enum(['site', 'repo', 'none']).default('site'),
-    draft: z.boolean().default(false),      // drafts show in `pnpm dev` only (new projects from the editor start as one)
+    // When it goes live: true (now), false (a draft, as new projects from the editor start) or a day, e.g. 2027-01-05.
+    // Until then it shows in `pnpm dev` only. Leave it out = true. (The old draft: true still works.)
+    published: z.union([z.boolean(), z.coerce.date()]).optional(),
+    draft: z.boolean().default(false),
   }),
 });
 
@@ -104,7 +107,11 @@ const blog = defineCollection({
     preview: z.boolean().default(true),     // false = never load the real site, just the frame
     repo: z.string().optional(),            // a public GitHub repo (owner/name), in the repo viewer
     tags: z.array(z.string()).default([]),  // used by the filter on the blog page
-    draft: z.boolean().default(false),      // drafts show in `pnpm dev` only
+    // When it goes live: true (now), false (a draft), date (on the post's date) or a day, e.g. 2027-01-05. Until then
+    // it shows in `pnpm dev` only. A scheduled post appears at the first build on or after its day (the site rebuilds
+    // daily). Leave it out = true. (The old draft: true still works and means published: false.)
+    published: z.union([z.boolean(), z.literal('date'), z.coerce.date()]).optional(),
+    draft: z.boolean().default(false),
   }),
 });
 

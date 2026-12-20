@@ -67,6 +67,16 @@ const GROUPS = [
   ['Site text', /^src\/i18n\//], ['Docs', /^(docs\/|README\.md$)/], ['Settings', /^src\/config\//],
 ];
 
+/** A post's or project's publish state from its frontmatter: draft (published: false, or the old draft: true), or
+ *  scheduled for a day still to come (published: a day, or published: date and its date). */
+function publishState(fm) {
+  const v = fm.match(/^published:\s*["']?([^"'\s#]+)/m)?.[1];
+  if (v === undefined) return { draft: /^draft:\s*true\s*$/m.test(fm) };
+  if (v === 'false') return { draft: true };
+  const day = v === 'date' ? fm.match(/^date:\s*["']?([\d-]+)/m)?.[1] : /^\d{4}-\d\d-\d\d/.test(v) ? v.slice(0, 10) : null;
+  return day && day > new Date().toISOString().slice(0, 10) ? { scheduled: day } : {};
+}
+
 export function listFiles(lang) {
   const paths = [...walk('src/content'), ...walk('docs'), 'README.md', ...walk('src/config'), ...walk('src/i18n')]
     .filter((p) => EDITABLE.some((r) => r.test(p)) && existsSync(abs(p)) && statSync(abs(p)).isFile());
@@ -76,7 +86,7 @@ export function listFiles(lang) {
     return {
       path: p, title: titleOf(p, text), url: urlOf(p, lang),
       group: GROUPS.find(([, r]) => r.test(p))?.[0] ?? 'Other',
-      draft: /^draft:\s*true\s*$/m.test(fm),
+      ...publishState(fm),
       date: fm.match(/^(?:date|start|end|year):\s*["']?([\d-]+)/m)?.[1] ?? null,
     };
   });
@@ -130,11 +140,11 @@ export function newFile({ kind, title, slug, lang, folder }) {
   let p, text;
   if (kind === 'blog') {
     p = `src/content/blog/${lang}/${slug}/index.md`;
-    text = `---\ntitle: ${q(title)}\ndate: ${today()}\nsummary: ""\ntags: []\ndraft: true\n---\n\nStart writing here.\n`;
+    text = `---\ntitle: ${q(title)}\ndate: ${today()}\nsummary: ""\ntags: []\npublished: false\n---\n\nStart writing here.\n`;
     if (existsSync(abs(`src/content/blog/${lang}/${slug}.md`))) throw new Error(`There's already a post called "${slug}".`);
   } else if (kind === 'project') {
     p = `src/content/projects/${lang}/${slug}.md`;
-    text = `---\ntitle: ${q(title)}\nyear: ${new Date().getFullYear()}\nkind: ""\ncategory: ""\nrole: ""\nsummary: ""\nstack: []\ndraft: true\n---\n\n## The project\n`;
+    text = `---\ntitle: ${q(title)}\nyear: ${new Date().getFullYear()}\nkind: ""\ncategory: ""\nrole: ""\nsummary: ""\nstack: []\npublished: false\n---\n\n## The project\n`;
   } else if (kind === 'doc') {
     const f = String(folder ?? '').replace(/^\/+|\/+$/g, '');
     if (f && !/^[a-z0-9-]+(\/[a-z0-9-]+)*$/.test(f)) throw new Error('The docs folder can only have lowercase letters, numbers and dashes.');

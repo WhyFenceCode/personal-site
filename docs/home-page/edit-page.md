@@ -68,10 +68,13 @@ boxes.
 - **Mistakes are caught:** a page in `src/content` must keep its `---` frontmatter, so an emptied page isn't
   saved (delete the file in your code editor to remove one). A save whose YAML (the frontmatter, or a settings file) doesn't parse is refused with
   the line it trips on, so a typo can't leave the dev server broken. The file stays as it was.
-- **Drafts:** new posts and projects start as drafts (`draft: true`): they show under `pnpm dev` but aren't built
-  into the site. Docs pages have no drafts.
-- **Publish:** in an open draft post or project, a **↑ Publish** chip sits just after its `draft: true` line; it takes
-  that line out and saves (a post is published unless it says it's a draft). A
+- **Drafts:** new posts and projects start as drafts (`published: false`): they show under `pnpm dev` but aren't
+  built into the site. Docs pages have no drafts.
+- **Scheduling:** **+ Field → Published** (or the chip on a blank) offers Now, Not yet (draft), On its date (posts:
+  the post's `date:`) and On a day. A scheduled one shows its day in the sidebar and goes live with the first build
+  on or after it (the site rebuilds every morning).
+- **Publish:** in an open draft post or project, a **↑ Publish** chip sits just after its `published: false` line; it
+  sets `published: true` and saves (an old `draft: true` line is taken out instead). A
   draft's tag in the sidebar is highlighted too and reads **Publish** under the pointer; clicking it opens the
   post and publishes it. Either way it goes live once you commit and push.
 - **Preview** switch: **None** (just the editor), **Beside** (the page next to it), **Below** (the editor keeps
@@ -92,7 +95,7 @@ boxes.
     Beside or Below.
   - **Untouched text keeps its Markdown** word for word. Only the paragraphs, headings and lists you change are
     written fresh (bold as `**`, italic as `*`, lists with `-`).
-  - **Other frontmatter** (tags, dates, the cover, draft) is filled in from Beside or Below. When the frontmatter
+  - **Other frontmatter** (tags, dates, the cover, published) is filled in from Beside or Below. When the frontmatter
     has blanks left, a **N fields to fill in** note shows over the page; clicking it switches to Beside.
   - Pasted text comes in plain, without the styles it had elsewhere. Saving reloads the page and keeps your place
     in it, but the cursor starts over: click back in to carry on.

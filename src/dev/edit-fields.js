@@ -20,7 +20,7 @@ const BLOG = [
   { key: 'live', label: 'Live site', kind: 'url', hint: 'A website, in the browser frame at the top' },
   { key: 'repo', label: 'GitHub repo', kind: 'repo', hint: 'A public repo at the top: owner/name, or paste its GitHub link' },
   { key: 'tags', label: 'Tags', kind: 'list', hint: 'For the filter on the blog page' },
-  { key: 'draft', label: 'Draft', kind: 'bool', hint: 'Drafts only show under pnpm dev' },
+  { key: 'published', label: 'Published', kind: 'publish', hint: 'When it goes live: now, never yet (a draft), on its date, or on a day you pick' },
 ];
 const ARTS = ['orbit', 'strata', 'tidal', 'ledger', 'arc', 'meridian', 'portrait', 'harbour'];
 const PROJECTS = [
@@ -42,7 +42,7 @@ const PROJECTS = [
   { key: 'featured', label: 'Featured', kind: 'bool', hint: 'Featured projects come first on the home page' },
   { key: 'order', label: 'Order', kind: 'number', hint: 'Lower comes first (default 100)' },
   { key: 'preview', label: 'Live preview', kind: 'bool', hint: 'No = never offer the interactive preview' },
-  { key: 'draft', label: 'Draft', kind: 'bool', hint: 'Drafts only show under pnpm dev' },
+  { key: 'published', label: 'Published', kind: 'publish', hint: 'When it goes live: now, never yet (a draft), or on a day you pick' },
 ];
 const EXPERIENCE = [
   { key: 'company', label: 'Company', kind: 'text', need: true },
@@ -88,7 +88,7 @@ export function yamlStr(s, inFlow = false) {
 }
 const yamlList = (s) => `[${String(s).split(',').map((x) => x.trim()).filter(Boolean).map((x) => yamlStr(x, true)).join(', ')}]`;
 
-const ICON = { focus: '⌖', repo: '⌥', date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
+const ICON = { publish: '↑', focus: '⌖', repo: '⌥', date: '▦', month: '▦', year: '#', number: '#', bool: '◐', list: '≡', enum: '▾', header: '▣', model: '◆', url: '↗', text: '✎', long: '✎' };
 
 /* ---------- Where things are in the text ---------- */
 const BLANK = /«([^«»\n]{1,60})»/g;
@@ -142,9 +142,9 @@ export function frontmatterFields(ctx) {
   let blanks = [];
   function draw() {
     blanks = ctx.current() ? blanksIn(text.value, fields()) : [];
-    // A draft post or project: a Publish card just after its draft: true line.
+    // A draft post or project: a Publish card just after its published: false (or old draft: true) line.
     const fm = fields() === BLOG || fields() === PROJECTS ? frontmatter(text.value) : null;
-    const draft = fm && /^draft:[ \t]*true[ \t]*$/m.exec(text.value.slice(fm.start, fm.end));
+    const draft = fm && /^(?:published:[ \t]*false|draft:[ \t]*true)[ \t]*$/m.exec(text.value.slice(fm.start, fm.end));
     const draftEnd = draft ? fm.start + draft.index + draft[0].length : -1;
     if (!blanks.length && draftEnd < 0) { inner.replaceChildren(); marks.hidden = true; return; }
     marks.hidden = false;
@@ -153,7 +153,7 @@ export function frontmatterFields(ctx) {
     marksAt.forEach(({ b, i, publish }) => {
       if (publish) {
         html += esc(text.value.slice(at, draftEnd));
-        html += `<span class="ed-publish-at"><button type="button" class="ed-publish" title="Remove draft: true and save. It goes live once you commit and push.">Publish</button></span>`;
+        html += `<span class="ed-publish-at"><button type="button" class="ed-publish" title="Set published: true and save. It goes live once you commit and push.">Publish</button></span>`;
         at = draftEnd;
         return;
       }
@@ -299,6 +299,19 @@ export function frontmatterFields(ctx) {
     bool: (b) => [el('div', { className: 'ed-picks two' }, pick('Yes', () => setValue(b, 'true')), pick('No', () => setValue(b, 'false'))), actions(b)],
     enum: (b) => [el('div', { className: 'ed-picks' }, b.field.options.map((o) => pick(o, () => setValue(b, o)))), actions(b)],
     model: (b) => modelPicker(b, (p) => setValue(b, p)),
+    // When it goes live: now, a draft, on the post's date, or on a day picked here.
+    publish: (b) => {
+      const blog = fieldsOf(ctx.current()?.path) === BLOG;
+      const day = el('input', { className: 'ed-in', type: 'date', value: today() });
+      return [el('div', { className: 'ed-picks' },
+        pick('Now', () => setValue(b, 'true'), 'Live once you commit and push'),
+        pick('Not yet (draft)', () => setValue(b, 'false'), 'Only under pnpm dev'),
+        blog && pick('On its date', () => setValue(b, 'date'), 'Goes live on the post\'s date: field'),
+        el('div', { className: 'ed-pick-row' }, el('b', { textContent: 'On a day' }), day,
+          el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Set', onclick: () => day.value && setValue(b, day.value) }))),
+        el('p', { className: 'ed-hint', textContent: 'A scheduled one goes live with the first build on or after its day: the site rebuilds every morning (09:17 UTC).' }),
+        actions(b)];
+    },
     // Click the spot on the cover that has to stay in view; it's saved as "x% y%".
     focus: (b) => {
       const src = ctx.coverSrc();
