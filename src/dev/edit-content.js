@@ -205,6 +205,8 @@ export async function initContent(root) {
   /* ---------- Write: type in the page itself (edit-write.js) ---------- */
   const write = writeMode({
     frame: $('#preview'), text, current: () => current, changed: () => sync(), save: () => save(),
+    // Leaving Write: the page is still the typed-in copy; load the real one again (unsaved text goes back in after).
+    reload: () => { shown = null; reloadPreview(); },
     status: (t, k) => status(t, k), left: () => fields.left(),
     tools: $('#write-tools'), missing: $('#write-missing'), blockType: $('#block-type'),
   });
@@ -390,10 +392,13 @@ export async function initContent(root) {
   async function addImage(file) {
     const ref = await uploadImageFile(file);
     if (!ref) return;
-    const out = { ref };
-    // An image is a block of its own: put it on a new line after the one the cursor is on. Never in the frontmatter
-    // (that would break the file): with the cursor up there, or not in the text yet (Write mode, nothing clicked),
-    // it goes at the end of the text instead.
+    insertBlock(`![Describe the image](${ref})`);
+    status(`Added ${ref}: describe it in the [brackets]`, 'ok');
+  }
+  /** Puts a block (an image, an embed…) in the text. A block is a paragraph of its own: it goes on a new line after
+   *  the one the cursor is on. Never in the frontmatter (that would break the file): with the cursor up there, or not
+   *  in the text yet (Write mode, nothing clicked), it goes at the end of the text instead. */
+  function insertBlock(block) {
     if (write.on) write.flush(); // the page's latest words into the text first
     const { value } = text;
     const fm = value.match(/^---\r?\n[\s\S]*?\r?\n---[^\n]*(\n|$)/);
@@ -401,7 +406,7 @@ export async function initContent(root) {
     let at = value.indexOf('\n', text.selectionEnd);
     if (at < 0) at = value.length;
     if (!placed || write.on || (fm && text.selectionEnd < fm[0].length)) at = value.length;
-    const md = `${value.slice(0, at).endsWith('\n\n') || at === 0 ? '' : value.slice(0, at).endsWith('\n') ? '\n' : '\n\n'}![Describe the image](${out.ref})\n`;
+    const md = `${value.slice(0, at).endsWith('\n\n') || at === 0 ? '' : value.slice(0, at).endsWith('\n') ? '\n' : '\n\n'}${block}\n`;
     if (write.on) {
       // The text box is hidden in Write mode: change it directly, then lay the page out again with the image in it.
       text.value = value.slice(0, at) + md + value.slice(at);
@@ -410,9 +415,10 @@ export async function initContent(root) {
       text.focus(); text.setSelectionRange(at, at);
       insert(md);
       sync();
-    } status(`Added ${out.ref}: describe it in the [brackets]`, 'ok');
+    }
   }
-  $('#image-btn').onclick = () => $('#image-file').click();
+  // Insert ▾: the menu of things to put in the text (edit-fields.js draws it).
+  $('#image-btn').onclick = (e) => fields.insertMenu(e.currentTarget, { insertBlock, addImage, upload: uploadImageFile });
   $('#image-file').onchange = (e) => { if (e.target.files[0]) addImage(e.target.files[0]); e.target.value = ''; };
   const pane = $('#editor-pane');
   const hasImage = (e) => [...(e.dataTransfer?.items ?? [])].some((i) => i.type.startsWith('image/'));

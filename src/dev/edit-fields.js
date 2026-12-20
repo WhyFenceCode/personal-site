@@ -349,10 +349,10 @@ export function frontmatterFields(ctx) {
   /** Opens the system file picker, then calls back with the file. */
   /** Asks for a file. The input is kept in the page until it answers: one that isn't can be thrown away by the
    *  browser before it reports the file, and then nothing happens. */
-  function choose(accept, then) {
-    const input = el('input', { type: 'file', accept, hidden: true });
+  function choose(accept, then, multiple = false) {
+    const input = el('input', { type: 'file', accept, hidden: true, multiple });
     document.body.append(input);
-    input.onchange = () => { const f = input.files[0]; input.remove(); if (f) then(f); };
+    input.onchange = () => { const fs = [...input.files]; input.remove(); if (fs.length) then(multiple ? fs : fs[0]); };
     input.addEventListener('cancel', () => input.remove());
     input.click();
   }
@@ -391,7 +391,47 @@ export function frontmatterFields(ctx) {
         el('b', { textContent: f.label }), el('code', { textContent: f.key }), f.hint && el('span', { textContent: f.hint })))));
   };
 
+  /* ---- Insert ▾: a block for the text: an image, a grid of them, a website, a repo, a 3D model, a code snippet ---- */
+  const attr = (s) => String(s).replace(/"/g, '\\"');
+  /** A small form in the menu: one input, Insert puts what toBlock makes of its value. */
+  function insertForm(anchor, title, hint, input, toBlock, put) {
+    const go = () => { const blk = toBlock(input.value.trim()); if (blk) { close(); put(blk); } };
+    input.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); go(); } });
+    popAt(anchor, el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: title }), el('p', { className: 'ed-hint', textContent: hint })),
+      input, el('div', { className: 'ed-pop-acts' }, el('span', { style: 'flex:1' }), el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Insert', onclick: go })));
+  }
+  function insertMenu(anchor, { insertBlock, addImage, upload }) {
+    const put = (blk, note) => { insertBlock(blk); ctx.status(note ?? 'Inserted. For a caption under it, add [Your caption] right after its name, like ::site[…]', 'ok'); };
+    const NOFIELD = { field: { need: true } };
+    const items = [
+      pick('Image', () => { close(); choose('image/*', (f) => addImage(f)); }, 'Upload one: it goes in the post\'s images/ folder'),
+      pick('Image grid', () => { close(); choose('image/*', async (files) => {
+        const refs = [];
+        for (const f of files) { const ref = await upload(f); if (ref) refs.push(ref); }
+        if (!refs.length) return;
+        put(`:::grid[A caption for the grid]\n${refs.map((r) => `::image{src="${r}" alt="Describe the image"}`).join('\n')}\n:::`, `Added ${refs.length} images in a grid: describe each one`);
+      }, true); }, 'Pick several images: they sit side by side in rows'),
+      pick('Website', () => insertForm(anchor, 'Website', 'Its address. It shows in the browser frame, live when the site allows it.',
+        el('input', { className: 'ed-in', type: 'url', placeholder: 'https://' }),
+        (v) => (/^https?:\/\/\S+$/.test(v) ? `::site{url="${attr(v)}"}` : (ctx.status('That needs to be a full address, starting with https://', 'err'), null)), put), 'A site in the browser frame'),
+      pick('GitHub repo', () => insertForm(anchor, 'GitHub repo', 'owner/name, or paste its GitHub link. Its files, README and code, in the repo viewer.',
+        el('input', { className: 'ed-in', type: 'text', placeholder: 'owner/name' }),
+        (v) => {
+          const m = v.replace(/\.git$/, '').match(/^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)\/?$/);
+          return m ? `::repo{name="${m[1]}"}` : (ctx.status('A repo is owner/name, like withastro/astro, or its GitHub link', 'err'), null);
+        }, put), 'The repo viewer'),
+      pick('3D model', () => {
+        popAt(anchor, el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: '3D model' }), el('p', { className: 'ed-hint', textContent: 'A .glb from public/models/, or upload one. Readers can drag to spin it.' })),
+          ...modelPicker(NOFIELD, (src) => { close(); put(`::model{src="${attr(src)}"}`); }));
+      }, 'A .glb to drag and spin'),
+      pick('Code snippet', () => { close(); put(':::snippet[A caption]{title="file.py"}\n```py\n\n```\n:::', 'Inserted a snippet: set its file name and language, and paste the code'); }, 'Code with a file name and copy button'),
+    ];
+    popAt(anchor, el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: 'Insert' }), el('p', { className: 'ed-hint', textContent: 'Goes on a new line after the one the cursor is on.' })),
+      el('div', { className: 'ed-picks' }, items));
+  }
+
   return {
+    insertMenu,
     /** After a file opens: redraw, and show "+ Field" only where there are fields. */
     opened() { close(); btn.hidden = !fields(); draw(); },
     /** The labels of the blanks still left, so save can refuse. */

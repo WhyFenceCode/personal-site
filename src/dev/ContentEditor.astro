@@ -52,7 +52,7 @@ const { lang, scope } = Astro.props;
       </div>
       <div class="ed-tb-view">
         <div class="ed-chips">
-        <button type="button" class="ed-chip" id="image-btn" disabled title="Add an image next to this file and put it at the cursor. You can also drop one on the editor.">Image…</button>
+        <button type="button" class="ed-chip" id="image-btn" disabled aria-haspopup="dialog" title="Put an image, a website, a repo, a 3D model or a code snippet in the text, after the line the cursor is on. You can also drop an image on the editor.">Insert ▾</button>
         <input type="file" id="image-file" accept="image/*" hidden>
       </div>
         <div class="ed-seg" id="preview-mode" role="radiogroup" aria-label="Preview">

@@ -44,14 +44,19 @@ after you stop): your text, rendered the way the site renders it, in place of th
 Saving reloads the real page. The preview leaves out the site's header, since the editor is the frame.
 
 Everything for the open file is in one row at the top: its path, word count and saved state, the formatting
-tools, **Image…**, the view switch (**None · Beside · Below · Write**), ↻ to reload the preview, **Open ↗** to
+tools, **Insert ▾**, the view switch (**None · Beside · Below · Write**), ↻ to reload the preview, **Open ↗** to
 open the page in its own tab, and **Save**. The text and the page sit side by side with one line between them, no
 boxes.
 
 - **Save** with the button or Ctrl/⌘+S. The editor stays where you are: cursor, scroll and anything typed since.
 - **New:** **+ New** makes a blog post (in its own folder so images can sit beside it), a project
   or a docs page from a template, and opens it. The slug is filled in from the title.
-- **Images:** **Image…**, drag one onto the editor, or paste one, from anywhere on your computer. It's copied
+- **Insert ▾** puts a block in the text, on a new line after the one the cursor is on (at the end if the cursor
+  is in the frontmatter, or in Write mode): an **Image**, an **Image grid** (pick several), a **Website**
+  (`::site`), a **GitHub repo** (`::repo`, owner/name or its link), a **3D model** (`::model`, from
+  `public/models/` or upload one) or a **Code snippet** (`:::snippet`). How each one looks and its options are in
+  [Embeds](../writing/embeds.md).
+- **Images:** **Insert ▾ → Image**, drag one onto the editor, or paste one, from anywhere on your computer. It's copied
   into an `images/` folder beside the file (`blog/en/<post>/images/`, or `projects/en/images/`) and a Markdown
   image goes on the line after the cursor (at the end of the text if the cursor is in the frontmatter); write what
   it shows in the `[brackets]`. A name that's taken gets `-2`, `-3`… rather than replacing a file.

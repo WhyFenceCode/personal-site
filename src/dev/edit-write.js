@@ -405,7 +405,7 @@ export function writeMode(ctx) {
       if (v === on) return;
       on = v; tools.hidden = !on; if (!on) missing.hidden = true;
       seq++;
-      if (on) start(); else if (box?.isConnected) { flush(); box = null; }
+      if (on) start(); else if (box?.isConnected) { flush(); box = null; ctx.reload?.(); }
     },
     get on() { return on; },
     /** The page loaded (opened a file, saved, reloaded): fill it in for writing again. */
