@@ -313,9 +313,13 @@ export function frontmatterFields(ctx) {
     },
   };
   /** Opens the system file picker, then calls back with the file. */
+  /** Asks for a file. The input is kept in the page until it answers: one that isn't can be thrown away by the
+   *  browser before it reports the file, and then nothing happens. */
   function choose(accept, then) {
-    const input = el('input', { type: 'file', accept });
-    input.onchange = () => input.files[0] && then(input.files[0]);
+    const input = el('input', { type: 'file', accept, hidden: true });
+    document.body.append(input);
+    input.onchange = () => { const f = input.files[0]; input.remove(); if (f) then(f); };
+    input.addEventListener('cancel', () => input.remove());
     input.click();
   }
   function modelPicker(b, done) {

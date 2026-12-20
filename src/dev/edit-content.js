@@ -326,13 +326,26 @@ export async function initContent(root) {
     const ref = await uploadImageFile(file);
     if (!ref) return;
     const out = { ref };
-    // An image is a block of its own: put it on a new line after the one the cursor is on.
+    // An image is a block of its own: put it on a new line after the one the cursor is on. Never in the frontmatter
+    // (that would break the file): with the cursor up there, or not in the text yet (Write mode, nothing clicked),
+    // it goes at the end of the text instead.
+    if (write.on) write.flush(); // the page's latest words into the text first
     const { value } = text;
+    const fm = value.match(/^---\r?\n[\s\S]*?\r?\n---[^\n]*(\n|$)/);
+    const placed = document.activeElement === text || text.selectionEnd > 0;
     let at = value.indexOf('\n', text.selectionEnd);
     if (at < 0) at = value.length;
-    text.focus(); text.setSelectionRange(at, at);
-    insert(`${value.slice(0, at).endsWith('\n\n') || at === 0 ? '' : '\n\n'}![Describe the image](${out.ref})\n`);
-    sync(); status(`Added ${out.ref}: describe it in the [brackets]`, 'ok');
+    if (!placed || write.on || (fm && text.selectionEnd < fm[0].length)) at = value.length;
+    const md = `${value.slice(0, at).endsWith('\n\n') || at === 0 ? '' : value.slice(0, at).endsWith('\n') ? '\n' : '\n\n'}![Describe the image](${out.ref})\n`;
+    if (write.on) {
+      // The text box is hidden in Write mode: change it directly, then lay the page out again with the image in it.
+      text.value = value.slice(0, at) + md + value.slice(at);
+      sync(); write.loaded();
+    } else {
+      text.focus(); text.setSelectionRange(at, at);
+      insert(md);
+      sync();
+    } status(`Added ${out.ref}: describe it in the [brackets]`, 'ok');
   }
   $('#image-btn').onclick = () => $('#image-file').click();
   $('#image-file').onchange = (e) => { if (e.target.files[0]) addImage(e.target.files[0]); e.target.value = ''; };
