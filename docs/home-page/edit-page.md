@@ -84,10 +84,10 @@ The look of the site, and the looks it changes into on certain days (all of it i
   stand out enough on the grey, with its contrast and a preview. The editor wears the colour as you pick. The
   comment after it (`# soft blue-violet`) is dropped when you save a different colour, since it would no longer
   be true. The other lines of `site.yaml` and their comments stay as they are.
-- **Profiles:** a card each, with its colours, a pattern for the accent marks (**Candy cane** stripes the accent,
-  white and the second colour), the cursor (**Invert** as usual, **Accent**, **Pattern** or any **Colour**), and its
+- **Profiles:** a card each, with its colours, a pattern for the accent marks (**Stripes**, **Dot grid**,
+  **Checks** or **Split**, in the accent, the second colour and white), the cursor (**Invert** as usual, **Accent**, **Pattern** or any **Colour**), and its
   own home page subheading (empty keeps the usual one). A sample under each shows the result. **+ New profile**
-  asks for a name; **+ Holidays (candy cane)** adds a red and green one ready to go.
+  asks for a name and starts from the default's colour.
 - **Dates:** which profile is on when: a day or a range, every year or only once. A range can run over New Year.
   The row that's on for the "Today" date is marked; when two match, the lower one wins (↑ moves a row up).
 

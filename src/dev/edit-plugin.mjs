@@ -335,7 +335,7 @@ function putThemes(b) {
     if (!HEXC.test(p.accent ?? '')) errs.push(`${name}: the accent must be a hex colour like #C8102E`);
     out.accent = String(p.accent ?? '').toUpperCase();
     if (p.accent2) { if (!HEXC.test(p.accent2)) errs.push(`${name}: the second colour must be a hex colour`); out.accent2 = String(p.accent2).toUpperCase(); }
-    out.pattern = p.pattern === 'candycane' ? 'candycane' : 'none';
+    out.pattern = ['stripes', 'dots', 'checks', 'split'].includes(p.pattern) ? p.pattern : 'none';
     const c = String(p.cursor ?? 'invert');
     if (!['invert', 'accent', 'pattern'].includes(c) && !HEXC.test(c)) errs.push(`${name}: the cursor is invert, accent, pattern or a hex colour`);
     out.cursor = HEXC.test(c) ? c.toUpperCase() : c;

@@ -4,8 +4,9 @@
 import { el, post, markSaved, today } from './edit-common.js';
 
 const HEX = /^#[0-9a-f]{6}$/i;
+// The patterns a profile can put on the accent marks (drawn by global.css [data-pattern]).
+const PATTERNS = [['none', 'None'], ['stripes', 'Stripes'], ['dots', 'Dot grid'], ['checks', 'Checks'], ['split', 'Split']];
 const slug = (s) => s.normalize('NFKD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
-const HOLIDAYS = { label: 'Holidays', accent: '#C8102E', accent2: '#1E7B3C', pattern: 'candycane', cursor: 'pattern' };
 
 /** Which profile is on for a YYYY-MM-DD day (as lib/theme.ts profileOn), and the schedule entry that put it there. */
 function profileOn(day, t) {
@@ -59,7 +60,7 @@ export function themesForm(root, onChange, { accent }) {
     const set = (k, v) => (v ? html.style.setProperty(k, v) : html.style.removeProperty(k));
     set('--accent', p ? p.accent : accent());
     set('--accent-2', p?.accent2 || p?.accent);
-    if (p?.pattern === 'candycane') html.dataset.pattern = 'candycane'; else delete html.dataset.pattern;
+    if (p?.pattern && p.pattern !== 'none') html.dataset.pattern = p.pattern; else delete html.dataset.pattern;
     const c = p?.cursor ?? 'invert';
     if (c === 'invert') { delete html.dataset.cursor; html.style.removeProperty('--cursor-fill'); }
     else { html.dataset.cursor = HEX.test(c) ? 'color' : c; set('--cursor-fill', c === 'accent' ? 'var(--accent)' : c === 'pattern' ? 'var(--accent-fill)' : c); }
@@ -138,7 +139,7 @@ export function themesForm(root, onChange, { accent }) {
         el('div', { className: 'ed-field' }, el('span', { className: 'mono', textContent: 'Accent' }), colour(p.accent, (v) => { p.accent = v; paint(); changed(); })),
         el('div', { className: 'ed-field' }, el('span', { className: 'mono' }, 'Second colour ', el('small', { textContent: 'for patterns' })), colour(p.accent2, edit('accent2'), { optional: true })),
         el('div', { className: 'ed-field' }, el('span', { className: 'mono', textContent: 'Pattern on accent marks' }),
-          choice([['none', 'None'], ['candycane', 'Candy cane']], p.pattern ?? 'none', (v) => { p.pattern = v; paint(); changed(); })),
+          choice(PATTERNS, p.pattern ?? 'none', (v) => { p.pattern = v; paint(); changed(); })),
         el('div', { className: 'ed-field' }, el('span', { className: 'mono', textContent: 'Cursor' }),
           choice([['invert', 'Invert'], ['accent', 'Accent'], ['pattern', 'Pattern'], ['color', 'Colour']], HEX.test(p.cursor) ? 'color' : p.cursor ?? 'invert', (v) => {
             cursorColour.hidden = v !== 'color';
@@ -156,17 +157,16 @@ export function themesForm(root, onChange, { accent }) {
     for (const sel of root.querySelectorAll('[data-date-profile]')) sel.replaceChildren(...opts(t.schedule[+sel.dataset.dateProfile].profile));
     renderToday();
   }
-  function addProfile(preset) {
-    let label = preset?.label ?? prompt('Name the profile, e.g. Halloween');
+  function addProfile() {
+    const label = prompt('Name the profile, e.g. Holidays');
     if (!label?.trim()) return;
     let name = slug(label) || 'theme', n = 2;
     while (name === 'default' || t.profiles[name]) name = `${slug(label) || 'theme'}-${n++}`;
-    t.profiles[name] = preset ? { ...preset } : { label: label.trim(), accent: accent(), pattern: 'none', cursor: 'invert' };
+    t.profiles[name] = { label: label.trim(), accent: accent(), pattern: 'none', cursor: 'invert' };
     render(); changed();
     root.querySelector('#th-profiles').lastElementChild?.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
   $('#th-add').onclick = () => addProfile();
-  $('#th-add-holidays').onclick = () => addProfile(HOLIDAYS);
 
   /* ---------- Dates ---------- */
   const year = () => ($('#th-day').value || today()).slice(0, 4);

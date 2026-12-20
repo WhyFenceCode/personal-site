@@ -164,7 +164,7 @@ const themesSchema = z.object({
     label: z.string().optional(),
     accent: hex,
     accent2: hex.optional(),
-    pattern: z.enum(['none', 'candycane']).default('none'),
+    pattern: z.enum(['none', 'stripes', 'dots', 'checks', 'split']).default('none'),
     cursor: z.union([z.enum(['invert', 'accent', 'pattern']), hex]).default('invert'),
     tagline: z.string().optional(),
   })).default({}),

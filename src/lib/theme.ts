@@ -4,7 +4,7 @@
  * colours on <html>:
  *   --accent, --accent-2   the profile's colours
  *   data-theme             the profile's name ("default" for the everyday look)
- *   data-pattern           candycane: accent marks get stripes (--accent-fill, global.css)
+ *   data-pattern           stripes | dots | checks | split: a pattern on the accent marks (--accent-fill, global.css)
  *   data-cursor, --cursor-fill   accent | pattern | color: the cursor dot is filled instead of inverting
  * and, when the profile replaces the home page's subheading, shows its text instead (data-theme-text in Hero.astro).
  * ?theme=<name> in the address shows a profile on any day (the editor's preview uses it).

@@ -25,11 +25,20 @@
   color-scheme: light;
 }
 /* Accent marks (squares, underlines, dots) are painted with --accent-fill: plain accent, or a theme profile's pattern
-   (src/config/themes.yaml, set on <html> by lib/theme.ts). Candy cane: the accent, white, the second colour, white. */
-:root { --accent-2: var(--accent); --accent-fill: linear-gradient(var(--accent), var(--accent)); }
-html[data-pattern="candycane"] { --accent-fill: repeating-linear-gradient(-45deg, var(--accent) 0 3px, #fff 3px 5px, var(--accent-2) 5px 8px, #fff 8px 10px); }
-/* Text set in the accent (the logo's full stop) gets the stripes through its letters. */
-html[data-pattern] :is(.brand .dot, .brand-dot) { background: var(--accent-fill); -webkit-background-clip: text; background-clip: text; color: transparent; }
+   in the accent, its second colour and white (src/config/themes.yaml; lib/theme.ts sets data-pattern on <html>, and
+   the editor's samples set it on themselves). --accent-fill is a background (it may carry sizes); --accent-line is
+   just images, for link underlines, which stack it with other layers: too thin for dots, so they get dashes. */
+:root, [data-pattern] { --accent-2: var(--accent); --accent-fill: linear-gradient(var(--accent), var(--accent)); --accent-line: var(--accent-fill); }
+[data-pattern="stripes"] { --accent-fill: repeating-linear-gradient(-45deg, var(--accent) 0 3px, #fff 3px 5px, var(--accent-2) 5px 8px, #fff 8px 10px); }
+[data-pattern="dots"] {
+  --accent-fill: radial-gradient(circle, var(--accent) 0 1.1px, transparent 1.5px) 0 0 / 4px 4px, radial-gradient(circle, var(--accent-2) 0 1.1px, transparent 1.5px) 2px 2px / 4px 4px, linear-gradient(#fff, #fff);
+  --accent-line: repeating-linear-gradient(90deg, var(--accent) 0 3px, transparent 3px 5px, var(--accent-2) 5px 8px, transparent 8px 10px); }
+[data-pattern="checks"] {
+  --accent-fill: conic-gradient(var(--accent) 25%, var(--accent-2) 0 50%, var(--accent) 0 75%, var(--accent-2) 0) 0 0 / 8px 8px;
+  --accent-line: repeating-linear-gradient(90deg, var(--accent) 0 4px, var(--accent-2) 4px 8px); }
+[data-pattern="split"] { --accent-fill: linear-gradient(135deg, var(--accent) 50%, var(--accent-2) 50%); }
+/* Text set in the accent (the logo's full stop) gets the pattern through its letters. */
+[data-pattern]:not([data-pattern="none"]) :is(.brand .dot, .brand-dot, .ed-demo-name i) { background: var(--accent-fill); -webkit-background-clip: text; background-clip: text; color: transparent; }
 /* A theme profile's own home subheading (Hero.astro) is hidden until lib/theme.ts shows it. */
 [data-theme-text]:not([data-theme-text="default"]) { display: none; }
 @media (min-width: 720px) { :root { --gutter: max(28px, env(safe-area-inset-left, 0px)); --gutter-r: max(28px, env(safe-area-inset-right, 0px)); } }
@@ -70,7 +79,7 @@ html[data-pattern] :is(.brand .dot, .brand-dot) { background: var(--accent-fill)
   .display { font-family: var(--font-display); font-weight: 800; font-stretch: 87.5%; letter-spacing: -.02em; line-height: .84; text-transform: uppercase; }
   /* Underlined links: a line in the text colour, with the accent drawing over it from left to right on hover. */
   :is(.link, .sec-cta-link, .foot-mail a, .prose-site a, .foot-cols a) { text-decoration: none;
-    background-image: var(--accent-fill), linear-gradient(currentColor, currentColor);
+    background-image: var(--accent-line), linear-gradient(currentColor, currentColor);
     background-repeat: no-repeat; background-position: 0 100%, 0 100%; background-size: 0% var(--ul, 1.5px), var(--ul-base, 100%) var(--ul, 1.5px);
     transition: background-size .5s var(--ease); }
   :is(.link, .sec-cta-link, .foot-mail a, .prose-site a, .foot-cols a):is(:hover, :focus-visible) { background-size: 100% var(--ul, 1.5px), var(--ul-base, 100%) var(--ul, 1.5px); }

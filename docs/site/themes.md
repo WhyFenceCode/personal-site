@@ -12,7 +12,7 @@ profiles:
     label: Holidays
     accent: "#C8102E"
     accent2: "#1E7B3C"
-    pattern: candycane
+    pattern: stripes
     cursor: pattern
     tagline: Happy holidays<br>from Kingston
 schedule:
@@ -24,7 +24,7 @@ schedule:
 | --- | --- |
 | `accent` | The accent colour: focus rings, link underlines, the section squares, live dots, the outline behind headings, the 3D light on the name |
 | `accent2` | A second colour, for the pattern (leave out to use the accent) |
-| `pattern` | `none`, or `candycane`: the accent marks (the squares before section names, heading underlines, link underlines, live and status dots, the logo's full stop) get diagonal stripes of the accent, white and the second colour |
+| `pattern` | A pattern on the accent marks (the squares before section names, heading underlines, link underlines, live and status dots, the logo's full stop, a pattern cursor), in the accent, the second colour and white: `none`, `stripes` (diagonal, like a candy cane), `dots` (a dot grid), `checks` (a checkerboard) or `split` (half and half, corner to corner). Link underlines are too thin for dots or checks, so those get dashes in the two colours |
 | `cursor` | The cursor dot: `invert` (the usual black-and-white swap), `accent`, `pattern` (striped) or a hex colour |
 | `tagline` | Replaces the subheading at the top of the home page. `<br>` for a new line. Leave out to keep the usual one (site text, `hero.tagline`) |
 | `label` | Its name in the editor |
