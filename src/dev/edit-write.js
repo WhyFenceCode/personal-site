@@ -81,7 +81,8 @@ export function writeMode(ctx) {
   /** Puts the block where the caret is: over the next letter, at the size of the text it's in. */
   function placeCaret() {
     if (!doc || !box?.isConnected) return;
-    if (!caretEl?.isConnected) {
+    // After a reload (a save, another file) the old block is still "connected" to the old page: make a new one.
+    if (!caretEl?.isConnected || caretEl.ownerDocument !== doc) {
       caretEl = doc.createElement('div'); caretEl.id = 'ed-caret'; caretEl.hidden = true; doc.body.append(caretEl);
     }
     const sel = doc.getSelection();
