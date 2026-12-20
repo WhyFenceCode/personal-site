@@ -126,8 +126,9 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
   .post-body.no-toc .post-prose :global(> :is(.rv, .rvs, .ig, .im:not(.im-small), p:has(> img:only-child))) { --wide: min(100cqw, calc(var(--read) + var(--wide-extra))); width: var(--wide); max-width: none !important;
     margin-left: calc((100% - var(--wide)) / 2); margin-right: calc((100% - var(--wide)) / 2); }
   .post-body.no-toc .post-prose :global(> p:has(> img:only-child) > img) { width: 100%; height: auto; }
-  /* A tall picture on its own stays within the screen: it's shown whole, on a grey well, rather than towering. */
-  .post-prose :global(:is(.im-pic img, p:has(> img:only-child) > img)) { max-height: 85svh; object-fit: contain; background: #D6D6D6; }
+  /* A picture on its own never runs taller than the screen: past that it's cropped, around its focus point
+     (::image's focus="x% y%", set by clicking it in the editor), else around the middle. */
+  .post-prose :global(:is(.im-pic img, p:has(> img:only-child) > img)) { max-height: 85svh; object-fit: cover; object-position: var(--focus, 50% 50%); }
   .toc { align-self: start; position: sticky; top: calc(var(--header-h) + 24px); }
   .toc p { margin: 0 0 8px; }
   .toc ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }

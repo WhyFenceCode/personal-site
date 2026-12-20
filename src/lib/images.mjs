@@ -54,7 +54,7 @@ function itemOf(node) {
   if (node.type === 'image') return { src: node.url, alt: node.alt ?? '', caption: node.title ?? '' };
   const a = node.attributes ?? {};
   const caption = node.children?.map(textOf).join('').trim() ?? '';
-  return { src: a.src ?? '', alt: a.alt ?? caption, caption, size: a.size, credit: a.credit ?? '', creditUrl: a.creditUrl ?? a.crediturl ?? '', license: a.license ?? '' };
+  return { src: a.src ?? '', alt: a.alt ?? caption, caption, size: a.size, focus: /^[\w%.\s-]{1,24}$/.test(a.focus ?? '') ? a.focus.trim() : '', credit: a.credit ?? '', creditUrl: a.creditUrl ?? a.crediturl ?? '', license: a.license ?? '' };
 }
 /** "Photo: Jane Doe ↗ · CC BY 4.0", the name linking to the source when there's a creditUrl. Empty without a credit. */
 const safeUrl = (u) => (/^https?:\/\//i.test(u ?? '') ? u : '');
@@ -80,7 +80,7 @@ export function imageNodes(node, mdPath) {
   if (/^(https?:)?\/\//i.test(it.src)) return bad(`::image can't use images from other websites (${it.src}): download it and put it next to the file`);
   const small = it.size === 'small';
   return [
-    { type: 'html', value: `<figure class="im${small ? ' im-small' : ''}" data-zoom-caption="${esc(it.caption)}"${creditData(it)}><div class="im-pic">` },
+    { type: 'html', value: `<figure class="im${small ? ' im-small' : ''}"${it.focus ? ` style="--focus:${esc(it.focus)}"` : ''} data-zoom-caption="${esc(it.caption)}"${creditData(it)}><div class="im-pic">` },
     imageNode(it),
     { type: 'html', value: `</div>${it.caption || it.credit ? `<figcaption class="im-cap">${it.caption ? `<span>${esc(it.caption)}</span>` : ''}${creditHtml(it)}</figcaption>` : ''}</figure>` },
   ];
