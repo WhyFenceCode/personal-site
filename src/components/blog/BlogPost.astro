@@ -120,6 +120,10 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
   .post-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 32px 64px; margin-top: clamp(24px, 2.5vw, 36px); }
   .post-body.no-toc { grid-template-columns: minmax(0, 1fr); }
   .post-body.no-toc .post-prose { margin-inline: auto; }
+  /* Repo viewers and image grids are wider than the text: up to 480px more, centred on it, never past the page. */
+  .post-body.no-toc { container-type: inline-size; }
+  .post-body.no-toc .post-prose :global(> :is(.rv, .rvs, .ig)) { --wide: min(100cqw, calc(var(--read) + 480px)); width: var(--wide); max-width: none !important;
+    margin-left: calc((100% - var(--wide)) / 2); margin-right: calc((100% - var(--wide)) / 2); }
   .toc { align-self: start; position: sticky; top: calc(var(--header-h) + 24px); }
   .toc p { margin: 0 0 8px; }
   .toc ol { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }

@@ -220,7 +220,8 @@ export function writeMode(ctx) {
     // Click an embed to pick it (then Backspace or Delete removes it); click anywhere else to let go.
     d.addEventListener('mousedown', (e) => {
       const atom = e.target.closest?.('[data-md-atom]');
-      pick(atom && b.contains(atom) && !e.target.closest('[data-ed-cap]') ? atom : null);
+      // Clicking a caption, or a repo viewer's tabs and links, uses them rather than picking the embed.
+      pick(atom && b.contains(atom) && !e.target.closest('[data-ed-cap], [data-rvs-tab], [data-rvs-open], .rv-file, .rv-tree summary') ? atom : null);
     }, true);
     d.addEventListener('keydown', (e) => { if (picked?.isConnected && !e.target.closest?.('[data-ed-cap]') && (e.key === 'Backspace' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); removeAtom(picked); } }, true);
   }
