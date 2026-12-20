@@ -61,6 +61,7 @@ Or `::image`, which adds a caption bar under it (in the same style as the model 
 | `src="…"` | The image, next to the Markdown file or in a folder beside it (`./images/…`), or `/file.png` from `public/`. |
 | `alt="…"` | What the image shows, for screen readers and if it can't load. Always write it (it falls back to the caption). |
 | `size="small"` | Half the width, centred. Without it, the image is the full width of the text. |
+| `focus="60% 40%"` | The spot kept in view when the picture is cropped (across, then down). A picture on its own is cropped once it would be taller than 85% of the screen; without `focus` the middle stays. In the editor's preview, click the picture to set it. |
 | `credit="…"` | Who took it, for a photo that isn't yours: "Photo: Jane Doe" on the right of the caption bar. Optional. |
 | `creditUrl="https://…"` | Where it came from: the credit becomes a link to it. Optional. |
 | `license="…"` | Its licence, after the credit: "Photo: Jane Doe ↗ · CC BY 4.0". Optional. |

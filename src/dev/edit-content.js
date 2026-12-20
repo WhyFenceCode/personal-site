@@ -313,13 +313,18 @@ export async function initContent(root) {
       doc.addEventListener('astro:after-swap', () => { if (!doc.getElementById('ed-plain')) doc.head.append(st); });
       // A post's cover: click a spot on it to make that the focus point the crop keeps in view.
       const focus = doc.createElement('style');
-      focus.textContent = `.post-cover img { cursor: crosshair; }`;
+      focus.textContent = `.post-cover img, .post-prose > .im img, .post-prose > p > img:only-child { cursor: crosshair; }`;
       doc.head.append(focus);
       doc.addEventListener('click', (e) => {
-        const img = e.target instanceof doc.defaultView.HTMLImageElement && e.target.closest('.post-cover') ? e.target : null;
+        const img = e.target instanceof doc.defaultView.HTMLImageElement ? e.target : null;
         if (!img || write.on || !current?.path.startsWith('src/content/blog/')) return;
+        if (img.closest('.post-cover')) { e.preventDefault(); e.stopPropagation(); setFocus(focusAt(img, e.clientX, e.clientY)); return; }
+        // A picture on its own in the text: the nth one on the page is the nth single-picture line outside a container.
+        const singles = [...doc.querySelectorAll('.post-prose > .im img, .post-prose > p > img:only-child')];
+        const n = singles.indexOf(img);
+        if (n < 0) return;
         e.preventDefault(); e.stopPropagation();
-        setFocus(focusAt(img, e.clientX, e.clientY));
+        setImageFocus(n, focusAt(img, e.clientX, e.clientY));
       }, true);
       for (const img of doc.querySelectorAll('.post-cover img')) img.title = 'Click to set the focus point: the spot the crop keeps in view';
     } catch {}
@@ -332,6 +337,30 @@ export async function initContent(root) {
     const ox = (r.width - rw) * (px ?? 0.5), oy = (r.height - rh) * (py ?? 0.5);
     const pct = (v) => Math.round(Math.min(1, Math.max(0, v)) * 100);
     return `${pct((cx - r.left - ox) / rw)}% ${pct((cy - r.top - oy) / rh)}%`;
+  }
+  /** Writes focus="x% y%" on the nth picture standing on its own line (a plain ![…](…) becomes ::image first). */
+  function setImageFocus(n, v) {
+    const lines = text.value.split('\n');
+    let i = 0, depth = 0, k = -1, inFm = lines[0]?.trim() === '---', fence = false;
+    for (; i < lines.length; i++) {
+      const l = lines[i].trim();
+      if (inFm) { if (i > 0 && l === '---') inFm = false; continue; }
+      if (/^(```|~~~)/.test(l)) { fence = !fence; continue; }
+      if (fence) continue;
+      if (/^:::\w/.test(l)) { depth++; continue; }
+      if (l === ':::') { depth = Math.max(0, depth - 1); continue; }
+      if (depth) continue;
+      if (/^::image(\[.*?\])?\{.*\}$/.test(l) || /^!\[[^\]]*\]\([^)]+\)$/.test(l)) { if (++k === n) break; }
+    }
+    if (k !== n || i >= lines.length) { status("Couldn't find that picture in the text.", 'err'); return; }
+    let l = lines[i];
+    const plain = l.trim().match(/^!\[([^\]]*)\]\(\s*(\S+?)(?:\s+"([^"]*)")?\s*\)$/);
+    if (plain) l = `::image${plain[3] ? `[${plain[3]}]` : ''}{src="${plain[2]}" alt="${plain[1].replace(/"/g, "'")}"}`;
+    l = / focus="[^"]*"/.test(l) ? l.replace(/ focus="[^"]*"/, ` focus="${v}"`) : l.replace(/\}\s*$/, ` focus="${v}"}`);
+    lines[i] = l;
+    text.value = lines.join('\n');
+    sync();
+    status(`Picture focus set to ${v}. Save to keep it.`, 'ok');
   }
   /** Writes coverFocus into the frontmatter: replaces the line, or adds it after coverAlt or cover. */
   function setFocus(v) {
