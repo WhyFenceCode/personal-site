@@ -39,11 +39,11 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
     {top === 'site' && <div class="post-top"><BrowserFrame lang={lang} title={d.title} live={d.live} art="orbit" interactive={interactive} devBlocked={devBlocked} /></div>}
     {top === 'repo' && <div class="post-top post-repo"><RepoViewer repo={d.repo!} /></div>}
     <header class="post-head">
+      <h1 class="post-title" id="page-title" tabindex="-1">{d.title}</h1>
       <div class="crumbs mono muted">
         <a href={href(lang, 'blog')}>← {t(lang, 'nav.blog')}</a>
         <span>{meta.join(' · ')}</span>
       </div>
-      <h1 class="post-title" id="page-title" tabindex="-1">{d.title}</h1>
       <p class="lead">{d.summary}</p>
       <div class="post-meta mono muted">
         <time datetime={d.date.toISOString().slice(0, 10)}>{postDate(d.date, lang)}</time>
