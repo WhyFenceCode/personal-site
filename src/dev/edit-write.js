@@ -151,7 +151,6 @@ export function writeMode(ctx) {
       #ed-caret.typing { animation: none; }
       #ed-caret[hidden] { display: none; }
       @keyframes ed-blink { 50% { opacity: 0; } }
-      .ed-writing.prose-site { max-width: none !important; margin-inline: 0 !important; }
       .ed-writing [data-md-atom] { cursor: default; }
       .ed-writing [data-md-atom]:hover { outline: 1px dashed var(--line, #bbb); outline-offset: 4px; }
       .ed-writing .h-anchor { display: none; }
