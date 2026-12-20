@@ -49,6 +49,7 @@ export function writeMode(ctx) {
         else { el.dataset.mdAtom = String(i); el.contentEditable = 'false'; }
       }
       b.snapshot = els.map((el) => el.outerHTML).join('');
+      if (!b.plain) b.cap = captionable(els, b.md);
       box.insertBefore(tpl.content, after);
     });
     box.contentEditable = 'true';
@@ -87,7 +88,7 @@ export function writeMode(ctx) {
     const node = sel?.anchorNode;
     const el = node && (node.nodeType === 3 ? node.parentElement : node);
     const root = el?.closest?.('.ed-writing');
-    if (!sel?.rangeCount || !sel.isCollapsed || !root || el.closest('[data-md-atom]') || !doc.hasFocus()) { caretEl.hidden = true; return; }
+    if (!sel?.rangeCount || !sel.isCollapsed || !root || (el.closest('[data-md-atom]') && !el.closest('[data-ed-cap]')) || !doc.hasFocus()) { caretEl.hidden = true; return; }
     const fs = parseFloat(doc.defaultView.getComputedStyle(el).fontSize) || 16;
     const range = sel.getRangeAt(0);
     let r = [...range.getClientRects()].find((x) => x.height > 0);
@@ -125,6 +126,10 @@ export function writeMode(ctx) {
       t.classList.add('ed-empty');
       if (doc.activeElement === t) t.classList.add('ed-here');
     }
+    for (const c of box.querySelectorAll('[data-ed-cap]')) if (!c.textContent.trim()) {
+      c.classList.add('ed-empty');
+      if (c.contains(doc.getSelection()?.anchorNode)) c.classList.add('ed-here');
+    }
     const writable = [...box.children].filter((el) => el.contentEditable !== 'false');
     const caret = caretBlock();
     const only = writable.length === 1 && blank(writable[0]) ? writable[0] : null;
@@ -156,6 +161,14 @@ export function writeMode(ctx) {
       .ed-writing [data-md-atom].ed-picked { outline: 2px solid var(--accent, #6b5bd6) !important; outline-offset: 4px; }
       .ed-writing [data-md-atom]:hover { outline: 1px dashed var(--line, #bbb); outline-offset: 4px; }
       .ed-writing .h-anchor { display: none; }
+      /* A caption under an embed: typed straight into; an empty one is a small line with a prompt. */
+      .ed-writing [data-ed-cap] { cursor: text !important; outline: none; min-width: 9em; min-height: 1.4em; display: inline-block; }
+      .ed-writing figcaption[data-ed-cap], .ed-writing p[data-ed-cap] { display: block; }
+      .ed-writing [data-ed-cap].ed-empty::before { position: absolute; left: 50%; transform: translateX(-50%); }
+      .ed-writing .ed-plain-cap { display: block; margin: 10px auto 0; text-align: center; font-size: 14px; color: var(--muted, #777); position: relative; }
+      .ed-writing .im-cap [data-ed-cap].ed-empty::before, .ed-writing .cb-cap.ed-empty::before, .ed-writing .mv-title.ed-empty::before { left: 0; transform: none; }
+      .ed-writing .cb-cap[data-ed-cap].ed-empty::before { left: 14px; top: 10px; }
+      html.has-ring.ring-live .ed-writing [data-ed-cap], html.has-ring.ring-live .ed-writing [data-ed-cap] * { cursor: text !important; }
       /* An empty spot to write in: a small grey prompt with a cursor mark, gone as soon as you type. */
       .ed-empty { position: relative; }
       /* An empty spot: a grey block (the cursor, uncoloured) and a grey prompt. With the cursor in it, the block is
@@ -199,10 +212,74 @@ export function writeMode(ctx) {
     // Click an embed to pick it (then Backspace or Delete removes it); click anywhere else to let go.
     d.addEventListener('mousedown', (e) => {
       const atom = e.target.closest?.('[data-md-atom]');
-      pick(atom && b.contains(atom) ? atom : null);
+      pick(atom && b.contains(atom) && !e.target.closest('[data-ed-cap]') ? atom : null);
     }, true);
-    d.addEventListener('keydown', (e) => { if (picked?.isConnected && (e.key === 'Backspace' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); removeAtom(picked); } }, true);
+    d.addEventListener('keydown', (e) => { if (picked?.isConnected && !e.target.closest?.('[data-ed-cap]') && (e.key === 'Backspace' || e.key === 'Delete')) { e.preventDefault(); e.stopPropagation(); removeAtom(picked); } }, true);
   }
+  /* ---------- Captions under embeds ---------- */
+  /** What kind of caption a block's Markdown can take: 'label' (::image[…], :::grid[…], ::site[…], ::model[…],
+   *  :::snippet[…]), 'title' (a plain ![alt](src "caption")), or null (a repo, a table…). */
+  function capKind(md) {
+    const s = md.trim();
+    if (/^:{2,3}(image|grid|site|model|snippet)(?=[\[{\s]|$)/.test(s)) return 'label';
+    if (/^!\[[^\]]*\]\([^)]*\)$/.test(s)) return 'title';
+    return null;
+  }
+  /** Makes an embed's caption typeable: its caption line if it has one, a new empty one (with a prompt) if not.
+   *  Returns { kind, was } (the caption as it was), or null for embeds without captions. */
+  function captionable(els, md) {
+    const kind = capKind(md);
+    if (!kind) return null;
+    // A plain ![alt](src) is a bare picture: a caption line goes under it, and typing in it makes it an ::image.
+    if (kind === 'title') {
+      const p = els.find((e) => e.querySelector?.('img'));
+      if (!p) return null;
+      const cap = doc.createElement('span');
+      cap.className = 'ed-plain-cap';
+      Object.assign(cap, { contentEditable: 'true' });
+      cap.dataset.edCap = ''; cap.dataset.prompt = 'Add a caption';
+      p.append(cap);
+      return { kind, was: '' };
+    }
+    const fig = els.find((e) => e.matches('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed')) ?? els.find((e) => e.querySelector?.('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed'))?.querySelector('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed');
+    if (!fig) return null;
+    const mk = (tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
+    let cap;
+    if (fig.matches('.im, .ig')) {
+      const cls = fig.matches('.im') ? 'im-cap' : 'ig-cap';
+      let bar = fig.querySelector(`:scope > .${cls}`);
+      if (!bar) { bar = mk('figcaption', cls); fig.append(bar); }
+      cap = [...bar.children].find((c) => c.tagName === 'SPAN' && !c.classList.contains('credit'));
+      if (!cap) { cap = mk('span'); bar.prepend(cap); }
+    } else if (fig.matches('.mv')) {
+      const bar = fig.querySelector('.mv-cap') ?? fig.appendChild(mk('figcaption', 'mv-cap'));
+      cap = bar.querySelector('.mv-title') ?? bar.insertBefore(mk('span', 'mv-title'), bar.firstChild);
+    } else if (fig.matches('.cb')) {
+      cap = fig.querySelector(':scope > .cb-cap') ?? fig.appendChild(mk('figcaption', 'cb-cap'));
+    } else {
+      cap = fig.querySelector(':scope > .bf-caption') ?? fig.appendChild(mk('p', 'bf-caption'));
+    }
+    cap.contentEditable = 'true';
+    cap.dataset.edCap = '';
+    cap.dataset.prompt = 'Add a caption';
+    return { kind, was: cap.textContent.trim() };
+  }
+  /** An embed's Markdown with the caption typed under it. */
+  function withCaption(md, kind, text) {
+    const t = text.replace(/\s+/g, ' ').trim();
+    if (kind === 'label') {
+      const label = t ? `[${t.replace(/([\[\]\\])/g, '\\$1')}]` : '';
+      return md.replace(/^(\s*:{2,3}[a-z]+)(\[(?:\\.|[^\]\\])*\])?/, (_, head) => head + label);
+    }
+    // ![alt](src) with a caption → ::image[caption]{src="…" alt="…"}, which the site shows with a caption bar.
+    if (!t) return md;
+    const m = md.trim().match(/^!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)$/);
+    if (!m) return md;
+    const q = (v) => v.replace(/"/g, '&quot;');
+    return `::image[${t.replace(/([\[\]\\])/g, '\\$1')}]{src="${q(m[2])}" alt="${q(m[1] || t)}"}`;
+  }
+  const capOf = (run) => run.map((e) => (e.matches('[data-ed-cap]') ? e : e.querySelector('[data-ed-cap]'))).find(Boolean);
+
   /** An embed, image or code block last in the text gets an empty paragraph after it, so there's somewhere to type. */
   function trailingLine() {
     if (!box?.isConnected) return;
@@ -232,6 +309,18 @@ export function writeMode(ctx) {
   }
   function keys(e) {
     const mod = e.ctrlKey || e.metaKey;
+    // In a caption: one line, and Backspace/Delete at its edges stay inside it.
+    const sel0 = doc.getSelection(), inCap = sel0?.anchorNode && (sel0.anchorNode.nodeType === 3 ? sel0.anchorNode.parentElement : sel0.anchorNode)?.closest?.('[data-ed-cap]');
+    if (inCap) {
+      if (e.key === 'Enter') { e.preventDefault(); return; }
+      if ((e.key === 'Backspace' || e.key === 'Delete') && sel0.isCollapsed) {
+        const r = doc.createRange(); r.selectNodeContents(inCap);
+        if (e.key === 'Backspace') r.setEnd(sel0.anchorNode, sel0.anchorOffset); else r.setStart(sel0.anchorNode, sel0.anchorOffset);
+        if (!r.toString().length) { e.preventDefault(); return; }
+      }
+      if (mod && e.key.toLowerCase() === 's') { e.preventDefault(); flush(); ctx.save(); }
+      return;
+    }
     if (e.key === 'Backspace' || e.key === 'Delete') {
       if (picked?.isConnected) { e.preventDefault(); removeAtom(picked); return; }
       // Backspace right after an embed (at the start of the line below it), or Delete right before one: removes it.
@@ -270,7 +359,10 @@ export function writeMode(ctx) {
       if (id !== undefined) while (j < els.length && (els[j].dataset.mdAtom ?? els[j].dataset.mdBlock) === id) j++;
       const run = els.slice(i, j);
       const b = id !== undefined ? blocks[+id] : null;
-      if (el.dataset.mdAtom) out.push(b.md);
+      if (el.dataset.mdAtom) {
+        const cap = b.cap && capOf(run), now = cap?.textContent.replace(/\s+/g, ' ').trim() ?? '';
+        out.push(cap && now !== b.cap.was ? withCaption(b.md, b.cap.kind, now) : b.md);
+      }
       else if (b && run.map(bare).join('') === b.snapshot) out.push(b.md);
       else for (const x of run) { const md = blockMd(x).trim(); if (md) out.push(md); }
       if (extra != null && placedAt < 0 && after && run.includes(after)) { placedAt = out.length; out.push(extra); }
