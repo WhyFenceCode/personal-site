@@ -1,5 +1,5 @@
-// /status.json: when the site was built and how fresh the hand-updated data is. Read by the weekly
-// reminder worker (workers/reminders) to say what's out of date. Only dates, nothing that isn't already public.
+// /status.json: when the site was built and how fresh the hand-updated data is.
+// Only dates, nothing that isn't already public.
 import type { APIRoute } from 'astro';
 import { activities } from '../lib/config';
 import { training } from '../lib/training';

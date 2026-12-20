@@ -1,0 +1,17 @@
+// Starts a site build when a scheduled post or project is due. Setup and deploy: docs/site/scheduled-rebuilds.md
+{
+  "name": "site-scheduler",
+  "main": "src/index.js",
+  "compatibility_date": "2026-09-01",
+  // No public URL: the worker only runs on its schedule.
+  "workers_dev": false,
+  "preview_urls": false,
+  "triggers": {
+    // Every minute. ~1,440 runs a day, well inside the free plan's 100,000.
+    "crons": ["* * * * *"]
+  },
+  "vars": {
+    "SITE": "https://torstenyoung.com"
+  }
+  // Secret (not in this file): DEPLOY_HOOK, the Cloudflare Pages deploy hook URL. `npx wrangler secret put DEPLOY_HOOK`
+}

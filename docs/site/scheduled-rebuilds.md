@@ -35,6 +35,31 @@ jobs:
 
 GitHub masks secret values in logs, and `curl -fsS … > /dev/null` doesn't print the response.
 
+## Scheduled posts: a build at the right minute
+
+A post or project with `published:` set to a day, a moment or `date` only goes live when the site is built after that
+time. So it isn't left waiting for the daily rebuild:
+
+- Every build writes **`/schedule.json`**: the upcoming moments, in UTC, and when it was built. Times only, no titles
+  or addresses (`src/pages/schedule.json.ts`).
+- The **`site-scheduler` Worker** (`workers/scheduler/`) reads it every minute and calls the deploy hook in the run
+  that covers a moment's minute. A post set for 13:00 UTC is live a few minutes later, once the build finishes.
+- It keeps no state. If the site still hasn't been rebuilt since the moment (a build failed, a run was missed), it
+  tries again every 30 minutes for 6 hours, then leaves it to the daily rebuild.
+
+Cost on the free plan: ~1,440 Worker runs a day (the limit is 100,000), the `schedule.json` reads are free static
+requests, and you only get a build when something is due (Pages allows 500 builds a month).
+
+Setting it up (from the repo folder, logged in to Cloudflare with `npx wrangler login`):
+
+```sh
+npx wrangler secret put DEPLOY_HOOK --config workers/scheduler/wrangler.jsonc   # paste the deploy hook URL
+npx wrangler deploy --config workers/scheduler/wrangler.jsonc
+```
+
+Use the same deploy hook as the daily rebuild, or make a second one named `scheduled` (Settings → Builds → Deploy
+hooks). To watch it: `npx wrangler tail site-scheduler`.
+
 ## Netlify or Vercel
 Both have "build hooks" / "deploy hooks" in the project settings. Same workflow, different URL.
 

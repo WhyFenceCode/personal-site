@@ -1,7 +1,7 @@
 // Fails the build if any secret ends up in the published site (dist/). Runs automatically after `pnpm build`.
 // Two checks:
 //   1. Values: environment variables (the shell, the host's build settings, local .env / .dev.vars files, including
-//      the reminder worker's) whose names look sensitive must not appear anywhere in the output.
+//      the scheduler worker's) whose names look sensitive must not appear anywhere in the output.
 //   2. Shapes: well-known token formats (GitHub, AWS, Stripe, Slack, Google, private keys, Cloudflare deploy hooks)
 //      must not appear either, whatever their source. The code viewers republish whole repositories, so this also
 //      catches a key someone committed to one of them.
@@ -13,7 +13,7 @@ const values = new Map();
 const add = (k, v) => { if (SENSITIVE.test(k) && typeof v === 'string' && v.trim().length >= 6) values.set(k, v.trim()); };
 
 for (const [k, v] of Object.entries(process.env)) add(k, v);
-for (const f of ['.env', '.env.local', '.env.production', '.dev.vars', 'workers/reminders/.dev.vars']) {
+for (const f of ['.env', '.env.local', '.env.production', '.dev.vars', 'workers/scheduler/.dev.vars']) {
   if (!existsSync(f)) continue;
   for (const line of readFileSync(f, 'utf8').split(/\r?\n/)) {
     const m = line.match(/^\s*(?:export\s+)?([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(.*)$/);
