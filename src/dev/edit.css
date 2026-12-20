@@ -133,19 +133,21 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-content:has(> .ed-split.below:not([hidden])) { height: auto; }
 .ed-toolbar { display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; position: sticky; top: var(--header-h); z-index: 4; background: var(--bg); padding: 10px 0; border-bottom: 1.5px solid var(--fg); }
 /* One row: the file on the left (path, words, saved state), the text tools, then the view switch and Save. */
-.ed-toolbar { flex-wrap: nowrap; padding: 8px 0; gap: 14px; }
+.ed-toolbar { flex-wrap: wrap; padding: 8px 0; gap: 8px 14px; }
 .ed-toolbar > div { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.ed-tb-file { flex: 1 1 auto; gap: 12px !important; }
+/* The file's part gives way first (the path shortens, then hides), so the saved state never runs under the tools. */
+/* On a narrow window the tools wrap onto a second line rather than squeezing the file's part under them. */
+.ed-tb-file { flex: 1 1 160px; gap: 12px !important; overflow: hidden; }
 .ed-tb-file #status { flex: 0 0 auto; }
 .ed-tb-file #words { flex: none; text-transform: none; letter-spacing: .04em; }
 .ed-tb-tools { flex: none; }
 .ed-tb-tools:not(:has(> :not([hidden]):not(:empty))) { display: none !important; }
-.ed-tb-view { flex: none; }
+.ed-tb-view { flex: none; margin-left: auto; }
 .ed-toolbar .ed-btn { padding: 7px 18px; font-size: 12px; }
-@media (max-width: 1300px) { .ed-tb-file #words { display: none; } }
+@media (max-width: 1500px) { .ed-tb-file #words { display: none; } }
 /* The status stays on one line (the full text is its tooltip), so the toolbar never wraps under it. */
 .ed-toolbar #status { min-width: 0; max-width: 42ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ed-toolbar .path { flex: 0 1 auto; min-width: 60px; direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
+.ed-toolbar .path { flex: 0 1 auto; min-width: 0; direction: rtl; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: .04em; }
 .ed-split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0; height: max(480px, calc(100svh - var(--header-h) - 110px)); }
 .ed-split.none { grid-template-columns: minmax(0, 1fr); }
 .ed-split.none .ed-preview { display: none; }
@@ -282,7 +284,7 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-content:has(> .ed-split.write:not(.cant-write)) :is(#md-tools, #fields-btn) { display: none; }
 .ed-content:has(> .ed-split:not(.write)) #write-tools, .ed-content:has(> .ed-split.cant-write) :is(#write-tools, #write-missing) { display: none; }
 #write-tools { flex: 1; display: flex; flex-wrap: nowrap; align-items: center; gap: 4px; min-width: 0; }
-.ed-blocktype { width: auto; min-width: 150px; padding: 4px 8px; font-size: 13px; }
+.ed-blocktype { width: auto; min-width: 0; padding: 4px 8px; font-size: 13px; }
 .ed-missing { border-style: dashed; border-color: var(--accent); background: color-mix(in srgb, var(--accent) 12%, transparent); }
 #preview-url.err::after { content: " · can't show unsaved"; color: #B3261E; }
 
