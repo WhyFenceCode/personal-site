@@ -166,7 +166,7 @@ html[data-chrome="off"] { --header-h: 0px; }
 .ed-blank { display: grid; place-items: center; align-content: center; gap: 14px; text-align: center; color: var(--muted); padding: 40px; border: 1.5px dashed var(--line); border-radius: 6px; height: max(420px, calc(100svh - var(--header-h) - 160px)); }
 .ed-blank .ed-title { color: var(--fg); margin: 0; }
 .ed-stats { display: flex; gap: 14px; }
-@media (max-width: 1100px) { .ed-content { height: auto; } .ed-content > .ed-split, .ed-content > .ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: auto; } .ed-split .ed-pane { height: 70svh; } }
+@media (max-width: 860px) { .ed-content { height: auto; } .ed-content > .ed-split, .ed-content > .ed-split.below { grid-template-columns: minmax(0, 1fr); height: auto; grid-auto-rows: auto; } .ed-split .ed-pane { height: 70svh; } }
 
 /* The preview switch: one pill with three stops, the current one filled like a pressed chip. */
 .ed-seg { display: inline-flex; align-items: center; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 999px; }

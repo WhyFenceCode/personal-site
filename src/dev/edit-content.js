@@ -281,6 +281,7 @@ export async function initContent(root) {
     }
     img.alt = alt ?? '';
     img.style.objectPosition = focus ?? '';
+    img.title = 'Click to set the focus point: the spot the crop keeps in view';
   }
   /** The page in the preview without the site's header (and the banner over it): the editor is the frame now. */
   function plainPage() {
@@ -293,7 +294,41 @@ export async function initContent(root) {
       doc.head.append(st);
       // A link clicked inside the preview swaps the head without a load; put the style back each time.
       doc.addEventListener('astro:after-swap', () => { if (!doc.getElementById('ed-plain')) doc.head.append(st); });
+      // A post's cover: click a spot on it to make that the focus point the crop keeps in view.
+      const focus = doc.createElement('style');
+      focus.textContent = `.post-cover img { cursor: crosshair; }`;
+      doc.head.append(focus);
+      doc.addEventListener('click', (e) => {
+        const img = e.target instanceof doc.defaultView.HTMLImageElement && e.target.closest('.post-cover') ? e.target : null;
+        if (!img || write.on || !current?.path.startsWith('src/content/blog/')) return;
+        e.preventDefault(); e.stopPropagation();
+        setFocus(focusAt(img, e.clientX, e.clientY));
+      }, true);
+      for (const img of doc.querySelectorAll('.post-cover img')) img.title = 'Click to set the focus point: the spot the crop keeps in view';
     } catch {}
+  }
+  /** Where a click on a cropped (object-fit: cover) image lands on the whole image, as "x% y%". */
+  function focusAt(img, cx, cy) {
+    const r = img.getBoundingClientRect(), nw = img.naturalWidth || r.width, nh = img.naturalHeight || r.height;
+    const k = Math.max(r.width / nw, r.height / nh), rw = nw * k, rh = nh * k;
+    const [px, py] = getComputedStyle(img).objectPosition.split(' ').map((v) => (v.endsWith('%') ? parseFloat(v) / 100 : 0.5));
+    const ox = (r.width - rw) * (px ?? 0.5), oy = (r.height - rh) * (py ?? 0.5);
+    const pct = (v) => Math.round(Math.min(1, Math.max(0, v)) * 100);
+    return `${pct((cx - r.left - ox) / rw)}% ${pct((cy - r.top - oy) / rh)}%`;
+  }
+  /** Writes coverFocus into the frontmatter: replaces the line, or adds it after coverAlt or cover. */
+  function setFocus(v) {
+    const value = text.value, line = `coverFocus: "${v}"`;
+    const fm = value.match(/^---\r?\n[\s\S]*?\r?\n---/);
+    if (!fm) return;
+    let head = fm[0];
+    if (/^coverFocus:.*$/m.test(head)) head = head.replace(/^coverFocus:.*$/m, line);
+    else if (/^coverAlt:.*$/m.test(head)) head = head.replace(/^(coverAlt:.*)$/m, `$1\n${line}`);
+    else if (/^cover:.*$/m.test(head)) head = head.replace(/^(cover:.*)$/m, `$1\n${line}`);
+    else return;
+    text.value = head + value.slice(fm[0].length);
+    sync();
+    status(`Focus point set to ${v}. Save to keep it.`, 'ok');
   }
   function liveBadge(on, error) {
     const u = $('#preview-url');
