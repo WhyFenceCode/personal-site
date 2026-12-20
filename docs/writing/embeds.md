@@ -37,6 +37,7 @@ Some text about the project.
 | Code | `::snippet` (or a plain fenced block) | [A code snippet](#a-code-snippet-snippet) |
 | A website | `::site{url="…"}` | [A website](#a-website-site) |
 | A repository | `::repo{name="owner/name"}` | [A repository](#a-repository-repo) |
+| Several repositories | `:::repos` … `:::` | [Several repositories](#several-repositories-repos) |
 | A 3D model | `::model{src="/models/….glb"}` | [A 3D model](#a-3d-model-model) |
 
 ## An image
@@ -222,6 +223,26 @@ WhyFenceCode/personal-site
   `node_modules/.cache/site-repos` by content, so only changed files are fetched again.
 - **GitHub's limit:** without a token GitHub allows 60 requests an hour; each repo uses 2 per build, cached for 10
   minutes. If a build ever warns about it, add a `GITHUB_TOKEN` build variable with a token that has no scopes.
+
+## Several repositories: `:::repos`
+
+```markdown
+:::repos[The code behind the boat]{about}
+The firmware runs on the boat; the dashboard shows what it sends back.
+
+::repo{name="WhyFenceCode/foil-firmware"}
+::repo{name="WhyFenceCode/foil-dashboard"}
+:::
+```
+
+One frame with a tab for each repo; each tab is the usual repo viewer (above). The label in `[…]` is a caption under
+it (optional).
+
+- **About tab (optional):** add `{about}`, or write any text inside before the `::repo` lines, and an **About** tab
+  comes first: your text, then a short list of the repos made from GitHub (description, language, stars). Clicking
+  one opens its tab. Without either, it opens on the first repo.
+- Tabs are named after the repos. Arrow keys move between them.
+- In the editor: **Insert ▾ → Several repos** (one per line, and a box for the About tab).
 
 ## A 3D model: `::model`
 

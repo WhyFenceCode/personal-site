@@ -66,4 +66,32 @@ function setup(rv: HTMLElement) {
   new ResizeObserver(fit).observe(rv); fit();
 }
 
-document.addEventListener('astro:page-load', () => document.querySelectorAll<HTMLElement>('[data-repo-viewer]').forEach(setup));
+/** :::repos: a tab per repo, and an About tab whose list opens them. Arrow keys move between tabs. */
+function setupTabs(box: HTMLElement) {
+  if (box.dataset.ready) return; box.dataset.ready = '1';
+  const tabs = [...box.querySelectorAll<HTMLButtonElement>(':scope > .rvs-tabs > [data-rvs-tab]')];
+  const panels = [...box.querySelectorAll<HTMLElement>(':scope > [data-rvs-panel]')];
+  const show = (id: string, focus = false) => {
+    tabs.forEach((t) => { const on = t.dataset.rvsTab === id; t.setAttribute('aria-selected', String(on)); t.tabIndex = on ? 0 : -1; if (on && focus) t.focus(); });
+    panels.forEach((p) => { p.hidden = p.dataset.rvsPanel !== id; });
+  };
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => show(t.dataset.rvsTab!));
+    t.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      e.preventDefault();
+      show(tabs[(i + d + tabs.length) % tabs.length].dataset.rvsTab!, true);
+    });
+  });
+  box.addEventListener('click', (e) => {
+    const go = (e.target as Element).closest<HTMLElement>('[data-rvs-open]');
+    if (go) show(go.dataset.rvsOpen!, true);
+  });
+  show(tabs.find((t) => t.getAttribute('aria-selected') === 'true')?.dataset.rvsTab ?? tabs[0]?.dataset.rvsTab ?? '');
+}
+
+document.addEventListener('astro:page-load', () => {
+  document.querySelectorAll<HTMLElement>('[data-repo-tabs]').forEach(setupTabs);
+  document.querySelectorAll<HTMLElement>('[data-repo-viewer]').forEach(setup);
+});

@@ -7,6 +7,9 @@
  *   ::site{url="…" live="false"}                               never load the real site, just the screenshot
  *   ::repo{name="owner/name"}                                  a GitHub repository: files, README, code
  *   ::repo[owner/name]                                         the same, shorter
+ *   :::repos[Caption]{about}  ::repo{…} lines  :::               several repos in one viewer, a tab each; with about
+ *                                                               (or any text inside), an About tab first that lists
+ *                                                               them and opens their tabs (repoTabs)
  *   ::model{src="/models/foil.glb"}                            a 3D model to drag and spin (file in public/models/)
  *   ::model[Caption]{src="…" turn="54" tilt="26"}              with a caption, starting from a chosen angle
  *   ::image[Caption]{src="./a.png" alt="…"}                    an image with a caption (lib/images.mjs)
@@ -25,7 +28,7 @@ import { readFileSync, existsSync, readdirSync } from 'node:fs';
 import { join, dirname, relative } from 'node:path';
 import { parse } from 'yaml';
 import { frameHtml, canFrame } from './frame.mjs';
-import { viewerHtml, splitFences } from './repos.mjs';
+import { viewerHtml, splitFences, getRepo, parseSpec } from './repos.mjs';
 import { imageNodes, gridNodes } from './images.mjs';
 
 const site = (() => { try { return parse(readFileSync(join(process.cwd(), 'src', 'config', 'site.yaml'), 'utf8')); } catch { return {}; } })();
@@ -77,6 +80,46 @@ function asText(node) {
   return { type: 'text', value: `${marks}${node.name}${label}${attrs}` };
 }
 
+/** :::repos → one framed viewer with a tab per repo (each the usual repo viewer). An About tab comes first when the
+ *  directive says `about` or has text of its own inside: that text, then a short generated list of the repos (their
+ *  description, language and stars), each opening its tab. The label is the caption under it. */
+async function repoTabs(node) {
+  const kids = node.children ?? [];
+  const label = kids.find((c) => c.data?.directiveLabel);
+  const caption = label ? textOf(label).trim() : '';
+  const specs = [], own = [];
+  for (const c of kids) {
+    if (c === label) continue;
+    if (c.type === 'leafDirective' && c.name === 'repo') specs.push((c.attributes?.name || c.attributes?.repo || c.children?.map(textOf).join('')).trim());
+    else if (c.type === 'paragraph' && c.children?.every((x) => x.type === 'text' || x.type === 'break') && textOf(c).trim().split(/\s+/).every((w) => parseSpec(w))) {
+      specs.push(...textOf(c).trim().split(/\s+/)); // bare owner/name lines
+    } else own.push(c);
+  }
+  if (!specs.length) return [{ type: 'html', value: `<p class="rv-missing">:::repos has no repos: put ::repo{name="owner/name"} lines between :::repos and :::</p>` }];
+  const about = node.attributes?.about !== undefined && node.attributes.about !== 'false' || own.length > 0;
+  const repos = await Promise.all(specs.map((s) => getRepo(s)));
+  const nameOf = (s, i) => (repos[i] ? repos[i].name : parseSpec(s)?.name ?? s);
+  const tabs = [
+    about && `<button type="button" role="tab" class="rvs-tab mono" data-rvs-tab="about" aria-selected="true">About</button>`,
+    ...specs.map((s, i) => `<button type="button" role="tab" class="rvs-tab mono" data-rvs-tab="${i}" aria-selected="${!about && i === 0}" title="${esc(s)}">${esc(nameOf(s, i))}</button>`),
+  ].filter(Boolean).join('');
+  const out = [{ type: 'html', value: `<figure class="rvs not-prose" data-repo-tabs><div class="rvs-tabs" role="tablist" aria-label="Repositories">${tabs}</div>` }];
+  if (about) {
+    const list = specs.map((s, i) => {
+      const r = repos[i], p = parseSpec(s);
+      const bits = r ? [r.language && esc(r.language), `★ ${r.stars}`].filter(Boolean).join(' · ') : '';
+      return `<li><button type="button" class="rvs-go" data-rvs-open="${i}"><span class="rvs-name"><span>${esc(p?.owner ?? '')} /</span> <b>${esc(nameOf(s, i))}</b></span>${r?.description ? `<span class="rvs-desc">${esc(r.description)}</span>` : ''}${bits ? `<span class="rvs-meta mono">${bits}</span>` : ''}<span class="rvs-arrow mono">Open →</span></button></li>`;
+    }).join('');
+    out.push({ type: 'html', value: `<section class="rvs-panel rvs-about" role="tabpanel" data-rvs-panel="about">${own.length ? '<div class="rvs-intro">' : ''}` },
+      ...own,
+      { type: 'html', value: `${own.length ? '</div>' : ''}<ul class="rvs-list">${list}</ul></section>` });
+  }
+  const viewers = await Promise.all(specs.map((s) => viewerHtml(s)));
+  viewers.forEach((v, i) => out.push({ type: 'html', value: `<section class="rvs-panel" role="tabpanel" data-rvs-panel="${i}"${about || i ? ' hidden' : ''}>${v}</section>` }));
+  out.push({ type: 'html', value: `${caption ? `<figcaption class="rvs-cap">${esc(caption)}</figcaption>` : ''}</figure>` });
+  return out;
+}
+
 export function remarkEmbeds() {
   return async (tree, file) => {
     const path = String(file?.path ?? file?.history?.[0] ?? '');
@@ -92,6 +135,8 @@ export function remarkEmbeds() {
         } else if (node.type === 'leafDirective' && node.name === 'repo') {
           const spec = node.attributes?.name || node.attributes?.repo || node.children?.map(textOf).join('').trim();
           jobs.push(viewerHtml(spec).then((html) => { parent.children[at] = { type: 'html', value: html }; }));
+        } else if (node.type === 'containerDirective' && node.name === 'repos') {
+          jobs.push(repoTabs(node).then((nodes) => { parent.children[at] = { type: 'embedGroup', children: nodes }; }));
         } else if (node.type === 'leafDirective' && node.name === 'image') {
           parent.children[at] = { type: 'embedGroup', children: imageNodes(node, path) };
         } else if (node.type === 'containerDirective' && node.name === 'grid') {

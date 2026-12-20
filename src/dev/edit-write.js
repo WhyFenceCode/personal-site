@@ -229,7 +229,7 @@ export function writeMode(ctx) {
    *  :::snippet[…]), 'title' (a plain ![alt](src "caption")), or null (a repo, a table…). */
   function capKind(md) {
     const s = md.trim();
-    if (/^:{2,3}(image|grid|site|model|snippet)(?=[\[{\s]|$)/.test(s)) return 'label';
+    if (/^:{2,3}(image|grid|site|model|snippet|repos)(?=[\[{\s]|$)/.test(s)) return 'label';
     if (/^!\[[^\]]*\]\([^)]*\)$/.test(s)) return 'title';
     return null;
   }
@@ -249,7 +249,7 @@ export function writeMode(ctx) {
       p.append(cap);
       return { kind, was: '' };
     }
-    const fig = els.find((e) => e.matches('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed')) ?? els.find((e) => e.querySelector?.('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed'))?.querySelector('figure.im, figure.ig, figure.mv, figure.cb, .bf-embed');
+    const fig = els.find((e) => e.matches('figure.im, figure.ig, figure.mv, figure.cb, figure.rvs, .bf-embed')) ?? els.find((e) => e.querySelector?.('figure.im, figure.ig, figure.mv, figure.cb, figure.rvs, .bf-embed'))?.querySelector('figure.im, figure.ig, figure.mv, figure.cb, figure.rvs, .bf-embed');
     if (!fig) return null;
     const mk = (tag, cls) => { const e = doc.createElement(tag); if (cls) e.className = cls; return e; };
     let cap;
@@ -264,6 +264,8 @@ export function writeMode(ctx) {
       cap = bar.querySelector('.mv-title') ?? bar.insertBefore(mk('span', 'mv-title'), bar.firstChild);
     } else if (fig.matches('.cb')) {
       cap = fig.querySelector(':scope > .cb-cap') ?? fig.appendChild(mk('figcaption', 'cb-cap'));
+    } else if (fig.matches('.rvs')) {
+      cap = fig.querySelector(':scope > .rvs-cap') ?? fig.appendChild(mk('figcaption', 'rvs-cap'));
     } else {
       cap = fig.querySelector(':scope > .bf-caption') ?? fig.appendChild(mk('p', 'bf-caption'));
     }

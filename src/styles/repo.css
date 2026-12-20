@@ -100,3 +100,27 @@
 .rv-narrow.rv-tree-open .rv-tree-in { display: block; }
 .rv-narrow.rv-tree-open .rv-view { display: none; }
 @media (forced-colors: active) { .rv-file[aria-current] { outline: 2px solid Highlight; } }
+
+/* :::repos: several repo viewers in one frame, a tab each, and an optional About tab that lists them. */
+.rvs { margin: 40px 0; max-width: none !important; border: 1.5px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--bg); color: var(--fg); text-align: left; }
+.rvs-tabs { display: flex; gap: 0; overflow-x: auto; border-bottom: 1.5px solid var(--line); background: color-mix(in srgb, var(--fg) 3%, transparent); scrollbar-width: none; }
+.rvs-tab { flex: none; padding: 12px 18px; border: 0; border-right: 1px solid var(--line); background: none; color: var(--muted); font-size: 12px; letter-spacing: .06em; cursor: pointer; white-space: nowrap; }
+.rvs-tab:hover { color: var(--fg); }
+.rvs-tab[aria-selected="true"] { color: var(--fg); background: var(--bg); box-shadow: inset 0 -2px 0 var(--accent); }
+.rvs-panel[hidden] { display: none; }
+.rvs .rv { margin: 0; border: 0; border-radius: 0; }
+.rvs-about { padding: 22px 22px 24px; display: grid; gap: 18px; font-size: 15px; line-height: 1.55; }
+.rvs-intro > * { margin: 0 0 .7em !important; }
+.rvs-intro > :last-child { margin-bottom: 0 !important; }
+.rvs-list { list-style: none; margin: 0 !important; padding: 0 !important; display: grid; gap: 10px; }
+.rvs-list li { margin: 0 !important; padding: 0 !important; }
+.rvs-list li::before { content: none !important; display: none !important; }
+.rvs-go { width: 100%; display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; padding: 14px 16px; text-align: left; background: none; border: 1.5px solid var(--line); border-radius: 8px; color: inherit; font: inherit; cursor: pointer; transition: border-color .25s; }
+.rvs-go:hover { border-color: var(--fg); }
+.rvs-name { font-family: var(--font-display); font-size: 18px; letter-spacing: -.01em; }
+.rvs-name span { color: var(--muted); }
+.rvs-name b { font-weight: 800; }
+.rvs-desc { grid-column: 1; color: var(--muted); font-size: 14px; }
+.rvs-meta { grid-column: 1; font-size: 11px; color: var(--muted); }
+.rvs-arrow { grid-column: 2; grid-row: 1 / span 3; align-self: center; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; }
+.rvs-cap { padding: 10px 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--muted); text-align: center; }

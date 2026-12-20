@@ -433,6 +433,22 @@ export function frontmatterFields(ctx) {
           const m = v.replace(/\.git$/, '').match(/^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)\/?$/);
           return m ? `::repo{name="${m[1]}"}` : (ctx.status('A repo is owner/name, like withastro/astro, or its GitHub link', 'err'), null);
         }, put), 'The repo viewer'),
+      pick('Several repos', () => {
+        const list = el('textarea', { className: 'ed-in', rows: 4, placeholder: 'owner/name\nowner/other' });
+        const about = el('input', { type: 'checkbox' });
+        const go = () => {
+          const names = list.value.split(/[\s,]+/).filter(Boolean).map((v) => v.replace(/\.git$/, '').match(/^(?:https?:\/\/github\.com\/)?([\w.-]+\/[\w.-]+)\/?$/)?.[1]);
+          if (names.length < 2 || names.some((n) => !n)) { ctx.status('Put two or more repos, one a line: owner/name or their GitHub links', 'err'); return; }
+          close();
+          put(`:::repos[A caption for the repos]${about.checked ? '{about}' : ''}\n${about.checked ? 'A line or two about them (optional).\n\n' : ''}${names.map((n) => `::repo{name="${n}"}`).join('\n')}\n:::`,
+            about.checked ? 'Inserted: write a line about them in the About tab, or delete it to keep just the list' : 'Inserted: a tab for each repo');
+        };
+        popAt(anchor, el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: 'Several repos' }), el('p', { className: 'ed-hint', textContent: 'One a line: owner/name or a GitHub link. Each gets a tab in one viewer.' })),
+          list,
+          el('label', { className: 'ed-check' }, about, ' Add an About tab: a short list of them that opens each tab'),
+          el('div', { className: 'ed-pop-acts' }, el('span', { style: 'flex:1' }), el('button', { type: 'button', className: 'btn ed-btn', textContent: 'Insert', onclick: go })));
+        list.focus();
+      }, 'Repos in tabs, with an optional About'),
       pick('3D model', () => {
         popAt(anchor, el('div', { className: 'ed-pop-head' }, el('p', { className: 'mono', textContent: '3D model' }), el('p', { className: 'ed-hint', textContent: 'A .glb from public/models/, or upload one. Readers can drag to spin it.' })),
           ...modelPicker(NOFIELD, (src) => { close(); put(`::model{src="${attr(src)}"}`); }));

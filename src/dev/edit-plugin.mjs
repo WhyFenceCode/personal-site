@@ -424,6 +424,22 @@ function devEdit(markdown) {
     name: 'dev-edit',
     apply: 'serve',
     configureServer(server) {
+      // A post saved from the editor: the preview already shows what was typed (Write mode, or the live preview), so
+      // the dev server's "reload every page" that follows a content change is skipped once, and the page, the cursor
+      // and your place in it stay. Anything else (code, settings, a save from your code editor) reloads as usual.
+      let quietUntil = 0;
+      const hush = (target) => {
+        if (!target?.send || target.send.__hushed) return;
+        const send = target.send.bind(target);
+        target.send = (payload, ...rest) => {
+          const type = typeof payload === 'string' ? payload : payload?.type;
+          if (type === 'full-reload' && Date.now() < quietUntil) return;
+          return send(payload, ...rest);
+        };
+        target.send.__hushed = true;
+      };
+      hush(server.ws);
+      hush(server.environments?.client?.hot);
       server.middlewares.use((req, res, next) => {
         const url = new URL(req.url ?? '/', 'http://x');
         const send = (code, body, type = 'application/json') => {
@@ -496,7 +512,9 @@ function devEdit(markdown) {
         req.on('data', (c) => { body += c; if (body.length > 1e6) req.destroy(); });
         req.on('end', () => {
           try {
-            const r = handlers[kind](JSON.parse(body));
+            const b = JSON.parse(body);
+            if (kind === 'file' && b.quiet && /\.md$/.test(b.path ?? '')) quietUntil = Date.now() + 4000;
+            const r = handlers[kind](b);
             send(200, kind === 'file' || kind === 'new' ? r : { ok: true, training: getTraining() });
           }
           catch (e) { send(400, { error: e instanceof Error ? e.message : String(e) }); }

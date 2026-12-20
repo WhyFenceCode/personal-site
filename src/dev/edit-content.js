@@ -131,16 +131,18 @@ export async function initContent(root) {
       $('#save').disabled = false; return;
     }
     const value = text.value;
-    if (write.on) { try { keepScroll = { y: $('#preview').contentWindow.scrollY, until: Date.now() + 6000 }; } catch {} }
     markSaved();
-    // The dev server reloads the preview by itself after a change; nudge it only if that hasn't happened.
+    // A Markdown file: the preview already shows it (Write mode, or the live preview), so the page stays as it is,
+    // cursor and all: the server is asked not to reload it. Other files (settings, YAML) reload the page.
+    const quiet = current.path.endsWith('.md');
+    if (!quiet && write.on) { try { keepScroll = { y: $('#preview').contentWindow.scrollY, until: Date.now() + 6000 }; } catch {} }
     const frame = $('#preview');
     let reloaded = false;
     frame.addEventListener('load', () => { reloaded = true; }, { once: true });
-    const r = await post('file', { path: current.path, text: value });
+    const r = await post('file', { path: current.path, text: value, quiet });
     if (!r.ok) { status(r.error, 'err'); $('#save').disabled = false; return; }
-    saved = value; shown = null; sync(); // (the page reloads from the saved file just below)
-    setTimeout(() => { if (!reloaded) reloadPreview(); }, 1500);
+    saved = value; sync();
+    if (!quiet) { shown = null; setTimeout(() => { if (!reloaded) reloadPreview(); }, 1500); }
     loadList(); // the title or draft flag may have changed
   }
   $('#save').onclick = save;
@@ -235,13 +237,14 @@ export async function initContent(root) {
   /* ---------- Live preview: unsaved Markdown, swapped into the page as you type ---------- */
   // The preview is the real page, built from the saved file. While a Markdown file has unsaved changes, its text is
   // rendered by the dev server (with the site's Markdown settings) after a pause in typing, and put in place of the
-  // page's text, along with the title. Saving reloads the real page.
+  // page's text, along with the title. Saving keeps it (it already shows what was saved).
   let liveTimer = 0, liveSeq = 0, shown = null;
   const previewOn = () => !!previewUrl && !$('#split').classList.contains('none');
   function live() {
     clearTimeout(liveTimer);
     if (!current?.path.endsWith('.md') || !previewOn() || write.on) return;
-    if (!fileDirty()) { if (shown !== null) { shown = null; reloadPreview(); } liveBadge(false); return; }
+    // Back to the saved text: the real page again, unless what's showing is what was just saved.
+    if (!fileDirty()) { if (shown !== null && shown !== saved) { shown = null; reloadPreview(); } liveBadge(false); return; }
     liveTimer = setTimeout(renderLive, 350);
   }
   async function renderLive() {
