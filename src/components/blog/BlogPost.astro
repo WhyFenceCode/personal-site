@@ -95,8 +95,11 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
   .newest { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--fg); }
   .newest i { width: 8px; height: 8px; background: var(--accent-fill); }
 
-  /* The cover, above the title: 16:10, rounded 4px, a grey well while loading. */
-  .post-cover { margin: clamp(14px, 2vw, 24px) 0 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #D6D6D6; }
+  /* The cover, above the title: 16:10, rounded 4px, a grey well while loading, centred. Its height is set (by the script
+     below) so the title, summary and first line of the text still fit on the first screen; the CSS height is a guess
+     for before that runs. */
+  .post-cover { margin: clamp(14px, 2vw, 24px) auto 0; aspect-ratio: 16 / 10; max-width: 100%; overflow: hidden; border-radius: 4px; background: #D6D6D6;
+    height: var(--cover-h, clamp(160px, calc(100svh - var(--header-h, 64px) - 460px), 62.5vw)); width: auto; }
   .post-top { margin: clamp(14px, 2vw, 24px) 0 0; }
   .post-top :global(.frame), .post-top :global(.rv) { margin: 0; }
   .post-model { height: clamp(320px, 62svh, 640px); }
@@ -151,6 +154,31 @@ const minutes = t(lang, 'blog.minutes', { n: readingMinutes(post.body) });
 </style>
 
 <script>
+  // The cover's height: what's left of the first screen once the back link, title, summary, details and the first
+  // line of the text have their room. Never taller than 16:10 at full width, never shorter than 160px. Watches the
+  // article, so it follows resizes, the fonts loading, and the editor's preview putting a cover in.
+  document.addEventListener('astro:page-load', () => {
+    const post = document.querySelector<HTMLElement>('.post'); if (!post) return;
+    const fit = () => {
+      const cover = post.querySelector<HTMLElement>('.post-cover'), head = post.querySelector<HTMLElement>('.post-head');
+      if (!cover || !head) return;
+      const body = post.querySelector<HTMLElement>('.post-body'), first = post.querySelector<HTMLElement>('.post-prose > *');
+      const css = (el: Element | null, p: string) => (el ? parseFloat(getComputedStyle(el).getPropertyValue(p)) || 0 : 0);
+      const top = cover.getBoundingClientRect().top + scrollY; // where the cover starts on the page
+      const line = first ? css(first, 'line-height') || css(first, 'font-size') * 1.6 : 28;
+      const rest = head.offsetHeight + css(body, 'margin-top') + css(first, 'margin-top') + line + 16;
+      const room = window.innerHeight - top - rest;
+      const width = post.clientWidth - css(post, 'padding-left') - css(post, 'padding-right');
+      const h = Math.max(160, Math.min(width * 10 / 16, room));
+      post.style.setProperty('--cover-h', `${Math.round(h)}px`);
+    };
+    fit();
+    const ro = new ResizeObserver(() => fit());
+    ro.observe(post);
+    document.fonts?.ready.then(fit);
+    document.addEventListener('astro:before-swap', () => ro.disconnect(), { once: true });
+  });
+
   // Highlight the section being read in the contents list.
   document.addEventListener('astro:page-load', () => {
     const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')]; if (!links.length) return;
