@@ -23,8 +23,9 @@ export default {
     if (!env.DEPLOY_HOOK) { console.log('No DEPLOY_HOOK secret: nothing to do'); return; }
     const res = await fetch(`${env.SITE}/schedule.json?t=${event.scheduledTime}`, { cf: { cacheTtl: 0 } });
     if (!res.ok) { console.log(`schedule.json: HTTP ${res.status}`); return; }
-    const hits = due(await res.json(), event.scheduledTime);
-    if (!hits.length) return;
+    const schedule = await res.json();
+    const hits = due(schedule, event.scheduledTime);
+    if (!hits.length) { console.log(`Checked: ${schedule.next?.length ?? 0} scheduled, next ${schedule.next?.[0] ?? 'none'}; nothing due`); return; }
     const hook = await fetch(env.DEPLOY_HOOK, { method: 'POST' });
     console.log(`Build started for ${hits.join(', ')}: HTTP ${hook.status}`);
   },

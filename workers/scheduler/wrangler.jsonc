@@ -10,6 +10,8 @@
     // Every minute. ~1,440 runs a day, well inside the free plan's 100,000.
     "crons": ["* * * * *"]
   },
+  // Keeps its log lines, to read under the Worker's Logs tab (free up to 200,000 a day; this writes ~1,440).
+  "observability": { "enabled": true },
   "vars": {
     "SITE": "https://torstenyoung.com"
   }
