@@ -243,7 +243,12 @@ export async function renderPreview(body, markdown) {
   processor ??= createMarkdownProcessor(markdown);
   const { content, frontmatter } = parseFrontmatter(String(body.text ?? ''), { frontmatter: 'empty-with-spaces' });
   const file = abs(p);
-  const fm = { title: typeof frontmatter.title === 'string' ? frontmatter.title : null, summary: typeof frontmatter.summary === 'string' ? frontmatter.summary : null };
+  // The cover image as the browser can load it (the page itself only has it once it's saved), or '' for none.
+  const cover = typeof frontmatter.cover === 'string' && !frontmatter.cover.includes('«') && IMAGE.test(frontmatter.cover)
+    ? (/^(\w+:|\/)/.test(frontmatter.cover) ? frontmatter.cover : `/@fs/${join(dirname(file), frontmatter.cover).replace(/\\/g, '/').replace(/^\/+/, '')}`)
+    : '';
+  const fm = { title: typeof frontmatter.title === 'string' ? frontmatter.title : null, summary: typeof frontmatter.summary === 'string' ? frontmatter.summary : null,
+    cover, coverAlt: typeof frontmatter.coverAlt === 'string' ? frontmatter.coverAlt : '' };
   if (body.blocks) return { ...fm, ...(await renderBlocks(content, file, frontmatter)) };
   return { html: await renderHtml(content, file, frontmatter), ...fm };
 }

@@ -4,6 +4,11 @@
 import { Image } from 'astro:assets';
 import { render } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import BrowserFrame from '../BrowserFrame.astro';
+import ProjectModel from '../ProjectModel';
+import RepoViewer from '../RepoViewer.astro';
+import { canFrame } from '../../lib/projects';
+import { site } from '../../lib/config';
 import { postsFor, slugOf, readingMinutes, postDate } from '../../lib/content';
 import { t, href, type Lang } from '../../lib/i18n';
 
@@ -16,10 +21,23 @@ const { Content, headings } = await render(post);
 const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 const i = posts.findIndex((p) => p.id === post.id);
 const newer = posts[i - 1], older = posts[i + 1];
+// What sits at the top of the post, above the title: the first of cover, model, live and repo that the post has.
+const top = d.cover ? 'image' : d.model ? 'model' : d.live ? 'site' : d.repo ? 'repo' : null;
+const interactive = top === 'site' && d.preview && (await canFrame(d.live!, site.url));
+const devBlocked = import.meta.env.DEV && interactive && !(await canFrame(d.live!, Astro.url.origin));
 const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), t(lang, 'blog.minutes', { n: readingMinutes(post.body) })];
 ---
 <Base lang={lang} page="blog" title={d.title} description={d.summary} canonical={href(lang, `blog/${slug}`)} ogType="article">
   <article class="wrap post">
+    {/* The cover comes first, above the title. */}
+    {top === 'image' && (
+      <figure class="post-cover">
+        <Image src={d.cover!} alt={d.coverAlt} widths={[800, 1440, 2000]} sizes="(max-width: 1600px) 100vw, 1600px" loading="eager" />
+      </figure>
+    )}
+    {top === 'model' && <div class="post-top post-model"><ProjectModel client:visible src={d.model!} title={d.title} hint={t(lang, 'projects.modelHint')} angle={d.modelAngle} fill /></div>}
+    {top === 'site' && <div class="post-top"><BrowserFrame lang={lang} title={d.title} live={d.live} art="orbit" interactive={interactive} devBlocked={devBlocked} /></div>}
+    {top === 'repo' && <div class="post-top post-repo"><RepoViewer repo={d.repo!} /></div>}
     <header class="post-head">
       <div class="crumbs mono muted">
         <a href={href(lang, 'blog')}>← {t(lang, 'nav.blog')}</a>
@@ -34,12 +52,6 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
         {newest && <a class="newest" href={href(lang, `blog/${slug}`)}><i aria-hidden="true"></i>{t(lang, 'blog.newest')}</a>}
       </div>
     </header>
-
-    {d.cover && (
-      <figure class="post-cover">
-        <Image src={d.cover} alt={d.coverAlt} widths={[800, 1440, 2000]} sizes="(max-width: 1600px) 100vw, 1600px" loading="eager" />
-      </figure>
-    )}
 
     <div class:list={['post-body', { 'no-toc': toc.length < 2 }]}>
       {toc.length >= 2 && (
@@ -75,6 +87,7 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
 <style>
   .post { padding-bottom: clamp(64px, 8vw, 120px); }
   .post-head { padding-top: clamp(24px, 5vw, 72px); padding-bottom: 40px; display: grid; gap: 20px; border-bottom: 1.5px solid var(--fg); }
+  :is(.post-cover, .post-top) + .post-head { padding-top: clamp(24px, 3vw, 44px); }
   .crumbs { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
   .crumbs a { text-decoration: none; }
   .post-title { margin: 0; font-family: var(--font-display); font-weight: 800; font-stretch: 85%; letter-spacing: -.035em; line-height: .92; font-size: clamp(44px, 7vw, 120px); text-wrap: balance; max-width: 18ch; }
@@ -85,9 +98,16 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
   .newest { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: var(--fg); }
   .newest i { width: 8px; height: 8px; background: var(--accent-fill); }
 
-  /* Covers follow the brand ratios: 16:10, rounded 4px, greyscale, a grey well while loading. */
-  .post-cover { margin: clamp(32px, 4vw, 56px) 0 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #D6D6D6; }
-  .post-cover :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; filter: grayscale(1); }
+  /* The cover, above the title: 16:10, rounded 4px, a grey well while loading. */
+  .post-cover { margin: clamp(16px, 3vw, 40px) 0 0; aspect-ratio: 16 / 10; overflow: hidden; border-radius: 4px; background: #D6D6D6; }
+  .post-top { margin: clamp(16px, 3vw, 40px) 0 0; }
+  .post-top :global(.frame), .post-top :global(.rv) { margin: 0; }
+  .post-model { height: clamp(320px, 62svh, 640px); }
+  .post-model :global(.model) { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+  .post-model :global(.model-stage) { position: relative; min-height: 0; }
+  .post-model :global(.model-stage canvas) { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .post-repo :global(.rv-body), .post-repo :global(.rv-narrow .rv-body) { height: clamp(280px, 50svh, 520px); }
+  .post-cover :global(img) { width: 100%; height: 100%; object-fit: cover; display: block; }
 
   .post-body { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 9fr); gap: 32px 64px; margin-top: clamp(40px, 5vw, 80px); }
   .post-body.no-toc { grid-template-columns: minmax(0, 1fr); }
@@ -116,8 +136,8 @@ const meta = [t(lang, 'blog.issue', { n: post.issue }), postDate(d.date, lang), 
   .post-prose :global(ul > li) { position: relative; }
   .post-prose :global(ul > li::before) { content: ""; position: absolute; left: -1.1em; top: .68em; width: 6px; height: 6px; background: currentColor; }
   .post-prose :global(hr) { border: 0; border-top: 1.5px solid var(--fg); margin: 48px 0; }
-  /* The frame (line, tint, corners) comes from .prose-site img in global.css; here just the spacing and the greyscale. */
-  .post-prose :global(img) { margin: 32px 0 8px; filter: grayscale(1); }
+  /* The frame (line, tint, corners) comes from .prose-site img in global.css; here just the spacing. */
+  .post-prose :global(img) { margin: 32px 0 8px; }
   .post-prose :global(p:has(> img:only-child)) { margin: 0; }
   .post-prose :global(img[title]), .post-prose :global(figcaption) { font-size: 14px; color: var(--muted); }
   .post-prose :global(:not(pre) > code) { background: color-mix(in srgb, var(--fg) 8%, transparent); padding: .12em .4em; border-radius: 4px; }

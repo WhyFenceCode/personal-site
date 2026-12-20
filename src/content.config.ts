@@ -94,8 +94,14 @@ const blog = defineCollection({
     date: z.coerce.date(),                  // publish date, e.g. 2026-11-20; newest first, and /blog/newest shows the latest
     updated: z.coerce.date().optional(),
     summary: z.string(),                    // one or two lines, on the blog page and in link previews
-    cover: image().optional(),              // ./cover.jpg next to the Markdown file
+    // What goes at the top of the post, under the title. Set one: the first of these that's set is used.
+    cover: image().optional(),              // an image: ./images/cover.jpg beside the Markdown file (also on the post's card)
     coverAlt: z.string().default(''),
+    model: z.string().optional(),           // a 3D model to drag and spin, e.g. /models/foil.glb (file in public/models/)
+    modelAngle: z.object({ turn: z.number().default(54), tilt: z.number().default(26) }).default({ turn: 54, tilt: 26 }),
+    live: z.url().optional(),               // a website, in the browser frame (loads the real site when it allows it)
+    preview: z.boolean().default(true),     // false = never load the real site, just the frame
+    repo: z.string().optional(),            // a public GitHub repo (owner/name), in the repo viewer
     tags: z.array(z.string()).default([]),  // used by the filter on the blog page
     draft: z.boolean().default(false),      // drafts show in `pnpm dev` only
   }),

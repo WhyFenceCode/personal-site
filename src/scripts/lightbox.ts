@@ -48,7 +48,6 @@ function show() {
   const img = list[index], d = dialog!;
   const big = d.querySelector<HTMLImageElement>('.lb-img')!;
   big.src = img.currentSrc || img.src; big.alt = img.alt;
-  big.style.filter = getComputedStyle(img).filter; // the same treatment as on the page (blog photos are greyscale)
   const cap = captionOf(img);
   const capEl = d.querySelector<HTMLElement>('.lb-cap')!;
   capEl.replaceChildren();

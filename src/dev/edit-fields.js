@@ -13,8 +13,11 @@ const BLOG = [
   { key: 'date', label: 'Date', kind: 'date', need: true, hint: 'Published on; newest posts come first' },
   { key: 'updated', label: 'Updated', kind: 'date', hint: 'When you last changed it a lot' },
   { key: 'summary', label: 'Summary', kind: 'long', need: true, hint: 'One or two lines: on the blog page and in link previews' },
-  { key: 'cover', label: 'Cover image', kind: 'header', hint: 'The image at the top of the post and on its card' },
+  { key: 'cover', label: 'Cover', kind: 'header', hint: 'What goes at the top of the post: an image, a 3D model, a site or a repo' },
   { key: 'coverAlt', label: 'Describe the image', kind: 'text', hint: 'For screen readers: what the cover shows' },
+  { key: 'model', label: '3D model', kind: 'model', hint: 'A .glb in public/models/ to drag and spin at the top' },
+  { key: 'live', label: 'Live site', kind: 'url', hint: 'A website, in the browser frame at the top' },
+  { key: 'repo', label: 'GitHub repo', kind: 'repo', hint: 'A public repo at the top: owner/name, or paste its GitHub link' },
   { key: 'tags', label: 'Tags', kind: 'list', hint: 'For the filter on the blog page' },
   { key: 'draft', label: 'Draft', kind: 'bool', hint: 'Drafts only show under pnpm dev' },
 ];
@@ -300,7 +303,13 @@ export function frontmatterFields(ctx) {
         setLines(b, `cover: ${ref}${alt}\n`);
       });
       const picks = blog
-        ? [pick('Image', image, 'Upload one: it goes in the post\'s folder'), pick('No cover', () => setLines(b, ''), 'Just the title')]
+        ? [
+            pick('Image', image, 'Upload one: it goes in the post\'s images/ folder, and shows on its card'),
+            pick('3D model', () => swap(b, 'model', '3D model'), 'A .glb to drag and spin'),
+            pick('Live site', () => swap(b, 'live', 'Live site'), 'A website, in the browser frame'),
+            pick('GitHub repo', () => swap(b, 'repo', 'GitHub repo'), 'The repo viewer: files, README and code'),
+            pick('No cover', () => setLines(b, ''), 'Just the title'),
+          ]
         : [
             pick('Image', image, 'Upload a picture or screenshot'),
             pick('3D model', () => swap(b, 'model', '3D model'), 'A .glb that spins on the card'),

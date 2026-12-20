@@ -34,8 +34,14 @@ Optional fields:
 
 | Field | Example | What it does |
 | --- | --- | --- |
-| `cover` | `./cover.jpg` | Image at the top of the post and on the blog page. Put it next to the file. |
+| `cover` | `./images/cover.jpg` | Image at the very top of the post, above the title; also on the post's card on the blog page. Put it in an `images/` folder next to the file. |
 | `coverAlt` | `The hull on the bench` | Describes the cover for screen readers. |
+| `model` | `/models/foil.glb` | Instead of an image: a 3D model to drag and spin above the title (file in `public/models/`). `modelAngle: { turn: 54, tilt: 26 }` sets where it starts. |
+| `live` | `https://example.com` | Instead of an image: a website above the title, in the browser frame (it loads the real site when the site allows it; `preview: false` never does). |
+| `repo` | `owner/name` | Instead of an image: a public GitHub repository above the title, in the repo viewer. |
+
+Only one thing goes at the top: if a post has more than one of these, the first in the order `cover`, `model`, `live`,
+`repo` wins. Only an image shows on the post's card on the blog page.
 | `tags` | `[Sailing, Hardware]` | Shown on the post; the blog page can filter by them. |
 | `draft` | `true` | Only shows in `pnpm dev`. Never published. |
 | `updated` | `2026-12-02` | Adds an "Updated" date under the title. |
@@ -64,7 +70,7 @@ every heading moves down one level automatically. Each section:
 | `![Logo](/logo.svg)` | In `public/` |
 
 Always write the alt text (the part in square brackets). Images sit in the same frame as the website and model embeds
-(a thin line and 10px corners, the picture filling it), and photos show in greyscale, per the brand kit.
+(a thin line and 10px corners, the picture filling it), in their own colours.
 Put an image anywhere: between paragraphs, before or after an embed. Readers can click any image to see it larger.
 
 For a caption, use `::image`; for several images side by side, a grid:

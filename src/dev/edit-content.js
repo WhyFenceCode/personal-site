@@ -237,7 +237,7 @@ export async function initContent(root) {
     if (swapIn(r)) { shown = value; liveBadge(true); }
   }
   /** Puts rendered text in the preview page in place of its own; false if the page isn't ready or has no text area. */
-  function swapIn({ html, title }) {
+  function swapIn({ html, title, cover, coverAlt }) {
     let doc;
     try { doc = $('#preview').contentDocument; } catch { return false; }
     const box = doc?.querySelector('.post-prose, .case-prose, .docs-prose, main .prose-site');
@@ -254,7 +254,28 @@ export async function initContent(root) {
     box.insertBefore(tpl.content, after);
     const heading = doc.querySelector('#page-title, .docs-title') ?? (legal ? box.querySelector(':scope > h2') : null);
     if (title && heading) heading.textContent = title;
+    showCover(doc, cover, coverAlt);
     return true;
+  }
+  /** A post's cover image, from the unsaved text: the page only has the saved one (or none) until you save. */
+  function showCover(doc, cover, alt) {
+    const head = doc.querySelector('.post-head');
+    if (!head || cover === undefined) return;
+    let fig = doc.querySelector('.post-cover');
+    for (const t of doc.querySelectorAll('.post-top')) t.hidden = !!cover; // an image wins over a model, site or repo
+    if (!cover) { fig?.remove(); return; }
+    if (!fig) {
+      fig = doc.createElement('figure');
+      fig.className = 'post-cover';
+      // The page's scoped styles match on its data-astro-cid attribute.
+      for (const a of head.attributes) if (a.name.startsWith('data-astro-cid')) fig.setAttribute(a.name, '');
+      head.before(fig); // above the title, as on the page
+    }
+    const img = fig.querySelector('img');
+    if (img?.dataset.src === cover) { img.alt = alt ?? ''; return; }
+    const next = doc.createElement('img');
+    next.src = cover; next.dataset.src = cover; next.alt = alt ?? ''; next.decoding = 'async';
+    fig.replaceChildren(next);
   }
   /** The page in the preview without the site's header (and the banner over it): the editor is the frame now. */
   function plainPage() {

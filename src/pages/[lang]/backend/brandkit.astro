@@ -735,9 +735,9 @@ const motion = [
     <div class="wrap section">
       <div class="eyebrow mono">13 · Imagery</div>
       <h2 class="h2" id="imagery-t"><HeadingText text="Imagery" /></h2>
-      <p class="bk-intro">Photos stay monochrome, so the accent never competes.</p>
+      <p class="bk-intro">Photos show as they were taken: in colour if they're colour. The interface around them stays black and white.</p>
       <div class="bk-grid3">
-        <div class="bk-panel bk-on-dark"><div class="bk-img gray"></div><b>Greyscale</b><p>Show every photo in greyscale.</p></div>
+        <div class="bk-panel bk-on-dark"><div class="bk-img gray"></div><b>As taken</b><p>Never filter a photo or screenshot to greyscale; show it in its own colours.</p></div>
         <div class="bk-panel bk-on-dark"><div class="bk-img grain"></div><b>Grain</b><p>Put <code>--grain</code> over gradients so they don't band.</p></div>
         <div class="bk-panel bk-on-dark"><div class="bk-img ratio"><span class="mono">4:5 · 4:3 · 16:10</span></div><b>Ratios</b><p>Portrait 4:5, thumbs 4:3, screenshots 16:10.</p></div>
       </div>
@@ -750,7 +750,6 @@ const motion = [
           'Put screenshots in a browser frame.',
         ]}
         dont={[
-          'Show colour photos here. They belong on the photo site.',
           'Crop to a ratio not on the list.',
           'Put text on top of a photo.',
         ]}
@@ -1109,7 +1108,7 @@ body     { font: 400 17px/1.55 var(--font-sans); }`}</code></pre>
 
   /* Imagery */
   .bk-img { aspect-ratio: 4 / 3; border-radius: 4px; background: #D6D6D6; }
-  .bk-img.gray { background: radial-gradient(60% 70% at 40% 35%, #f0f0f0, #8a8a8a 60%, #3a3a3a); filter: grayscale(1); }
+  .bk-img.gray { background: radial-gradient(60% 70% at 40% 35%, #f3d9a6, #c0793f 55%, #2f3d5c); }
   .bk-img.grain { background: var(--grain), linear-gradient(135deg, #2a2a2a, #6a6a6a 50%, #1a1a1a); }
   .bk-img.ratio { display: grid; place-items: center; color: #0B0B0B; }
   .bk-img.ratio .mono { font-size: 11px; }

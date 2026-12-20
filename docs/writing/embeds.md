@@ -89,8 +89,7 @@ from other websites (`https://…`) don't work: the build stops and says so, bec
 website who's reading. Download the image and put it next to the file instead.
 
 **How it looks.** The same frame as the other embeds: a thin line and 10px corners, the picture filling it edge to edge
-(its corners cut to the curve, so keep anything important away from them). In blog posts, photos are shown in
-greyscale, as the brand kit asks.
+(its corners cut to the curve, so keep anything important away from them). Photos show in their own colours.
 
 **Click to see it larger.** Every image in a post, case study or doc opens in a larger view when clicked (or focused
 and Enter pressed): a dark screen with the picture as big as it fits and its caption underneath. The arrows, or ← and
